@@ -428,6 +428,8 @@ require('./src/features/developer/seedApps').seedApps();
 app.use('/api/marketplace', require('./src/features/community/marketplace.routes'));
 
 if (processRole.serves.sockets) {
+  // Before anything adds listeners: a listener that throws must not exit the process.
+  require('./src/socket/safeListeners').registerSafeListeners(io);
   registerSocketAuth(io);
   registerSocketConnection(io);
   presenceService.startPresenceHeartbeat();

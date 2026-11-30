@@ -1012,8 +1012,9 @@ async function editMessage(messageId, userId, { text, ciphertext, messageIv, key
         throw httpError(400, 'messageIv is required with ciphertext');
     }
 
-    // Still in the conversation (a removed member can't change what they wrote there).
-    const message = await messageInReach(messageId, userId);
+    // Still in the conversation (a removed member can't change what they wrote there), and
+    // allowed to write in it: after a block, old messages can't be rewritten into new ones.
+    const message = await messageInReach(messageId, userId, { forWrite: true });
 
     if (String(message.sender?._id || message.sender) !== userId.toString()) {
         throw httpError(403, 'Unauthorized: only the sender can edit this message');
@@ -1066,7 +1067,8 @@ async function editMessage(messageId, userId, { text, ciphertext, messageIv, key
  * editHistory first, so no version is ever lost.
  */
 async function restoreMessageVersion(messageId, userId, versionIndex, io) {
-    const message = await messageInReach(messageId, userId);
+    // Same rule as editing: a restore changes what the other side sees.
+    const message = await messageInReach(messageId, userId, { forWrite: true });
 
     const senderId = message.sender?._id || message.sender;
     if (String(senderId) !== String(userId)) {

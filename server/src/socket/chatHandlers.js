@@ -182,7 +182,7 @@ module.exports = function registerChatHandlers(io, socket) {
     }
   });
 
-  socket.on("join-workspace", async ({ workspaceId }) => {
+  socket.on("join-workspace", async ({ workspaceId } = {}) => {
     try {
       if (!workspaceId) {
         logger.error("join-workspace: missing workspaceId");
@@ -433,8 +433,9 @@ module.exports = function registerChatHandlers(io, socket) {
     }
   });
 
-  socket.on("knowledge:leave", ({ pageId }) => {
-    if (!pageId) return;
+  // A payload-less emit must not throw: a listener error is an uncaughtException (process exit).
+  socket.on("knowledge:leave", ({ pageId } = {}) => {
+    if (!pageId || !socket.rooms.has(`knowledge:${pageId}`)) return;
     socket.leave(`knowledge:${pageId}`);
     socket.to(`knowledge:${pageId}`).emit("knowledge:presence", {
       pageId,
@@ -472,8 +473,8 @@ module.exports = function registerChatHandlers(io, socket) {
     }
   });
 
-  socket.on("file:leave", ({ fileId }) => {
-    if (!fileId) return;
+  socket.on("file:leave", ({ fileId } = {}) => {
+    if (!fileId || !socket.rooms.has(`file:${fileId}`)) return;
     socket.leave(`file:${fileId}`);
     socket.to(`file:${fileId}`).emit("file:presence", {
       fileId,
