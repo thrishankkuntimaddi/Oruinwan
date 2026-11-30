@@ -55,11 +55,12 @@ exports.unmute = async (req, res, next) => {
 
 const identity = require('../../identity');
 
+/** Channel admins and workspace owners/admins, while still active in the workspace. */
 async function canManage(channel, userId) {
-    if ((channel.admins || []).some((a) => String(a) === String(userId))) return true;
     if (!channel.workspace) return false;
     const access = await identity.workspaces.membership(channel.workspace, userId);
-    return !!access?.isAdmin;
+    if (!access?.member) return false;
+    return access.isAdmin || (channel.admins || []).some((a) => String(a) === String(userId));
 }
 
 exports.setMentionPolicy = async (req, res, next) => {
