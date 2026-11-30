@@ -22,9 +22,10 @@ const sameId = (a, b) => a != null && b != null && String(a) === String(b);
 
 
 
+/** An ACTIVE member: a removed or suspended member must not join live rooms (page and file content). */
 function isWorkspaceMember(workspace, uid) {
   if (!workspace || !Array.isArray(workspace.members)) return false;
-  return workspace.members.some(m => sameId(extractMemberId(m), uid));
+  return workspace.members.some(m => sameId(extractMemberId(m), uid) && (m?.status || 'active') === 'active');
 }
 
 /**
@@ -418,8 +419,8 @@ module.exports = function registerChatHandlers(io, socket) {
     try {
       if (!pageId) return;
       const KnowledgePage = require("../features/knowledge/KnowledgePage");
-      const page = await KnowledgePage.findById(pageId).select("workspaceId").lean();
-      if (!page) return;
+      const page = await KnowledgePage.findById(pageId).select("workspaceId isDeleted").lean();
+      if (!page || page.isDeleted) return;
       const ws = await identity.workspaces.findById(page.workspaceId);
       if (!isWorkspaceMember(ws, userId)) return;
       socket.join(`knowledge:${pageId}`);
