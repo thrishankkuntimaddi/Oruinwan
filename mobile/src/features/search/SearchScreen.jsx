@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AtSign, BookOpen, CalendarDays, File, FileText, Hash, Paperclip, Search, SlidersHorizontal, X } from 'lucide-react';
 import { nav } from '../../app/nav.js';
 import { api, useSession } from '../../data/session.js';
-import { useChannels, useDirectory, useMembers, useNotes, useTasks } from '../../data/hooks.js';
+import { useChannels, useDirectory, useMembers, useNotes, useSearchAllTasks, useTasks } from '../../data/hooks.js';
 import { useQuery } from '../../data/query.js';
 import { useE2ee } from '../../data/e2ee.js';
 import { Body, Header, Screen } from '../../ui/Screen.jsx';
@@ -194,6 +194,8 @@ export function SearchScreen({ q: initialQuery = '' }) {
   const text = freeText(parsed);
   const t = text.toLowerCase();
   const empty = isEmptyQuery(parsed);
+  // Tasks not loaded yet (big workspaces load them a page at a time) are searched on the server.
+  useSearchAllTasks(text);
   const range = useMemo(() => dateRange(parsed), [parsed]);
   // from:, in:, has: and is: only make sense for messages.
   const messageOnly = parsed.from.length || parsed.in.length || parsed.has.length || parsed.is.length;

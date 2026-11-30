@@ -101,6 +101,30 @@ export function useTasks() {
   return useQuery(ws && `tasks:${ws}`, () => fetchTaskPages(ws));
 }
 
+/**
+ * Search every task, not only the loaded pages: when some pages are still on the server,
+ * tasks matching `text` are fetched and join the cached list (search screens filter it).
+ */
+export async function searchAllTasks(ws, text) {
+  const q = String(text || '').trim();
+  const paging = getQueryData(pagingKey(ws)) || NO_PAGING;
+  if (!ws || q.length < 2 || !paging.hasMore || !api().tasksPage) return 0;
+  const page = await api().tasksPage(ws, { q, limit: MAX_TASK_REQUEST });
+  if (page.tasks.length) setQueryData(`tasks:${ws}`, (list) => mergeById(list, page.tasks));
+  return page.tasks.length;
+}
+
+/** Runs searchAllTasks for a (debounced) search text. */
+export function useSearchAllTasks(text) {
+  const ws = useWs();
+  const { data: paging } = useQuery(ws && pagingKey(ws), null, { enabled: false });
+  const hasMore = Boolean(paging?.hasMore);
+  useEffect(() => {
+    if (!hasMore) return;
+    searchAllTasks(ws, text).catch(() => {});
+  }, [ws, text, hasMore]);
+}
+
 /** { hasMore, nextCursor, total } of the loaded task pages. */
 export function useTaskPaging() {
   const ws = useWs();

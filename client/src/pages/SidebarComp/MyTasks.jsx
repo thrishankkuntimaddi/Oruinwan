@@ -60,13 +60,16 @@ const VIEW_BY_KEY = Object.fromEntries(VIEWS.filter(Boolean).map((v) => [v.key, 
 
 /**
  * Tasks of one view. `withClosed` keeps done tasks (board/sprint need the Done
- * column); lists and sidebar counts use the same function without it.
+ * column); lists and sidebar counts use the same function without it. `anyStatus`
+ * (while searching) keeps every status, so a search by key or title finds a ticket
+ * even when it is done or cancelled.
  */
-function tasksForView(tasks, viewKey, me, { withClosed = false } = {}) {
+export function tasksForView(tasks, viewKey, me, { withClosed = false, anyStatus = false } = {}) {
   const view = VIEW_BY_KEY[viewKey] || VIEW_BY_KEY['all-tasks'];
   if (view.trash) return tasks.filter((t) => t.deleted);
   const inScope = tasks.filter((t) => !t.deleted && !t.isSubtask && view.scope(t, me));
   if (view.closed) return inScope.filter((t) => isClosed(t.status));
+  if (anyStatus) return inScope;
   return withClosed ? inScope.filter((t) => t.status !== 'cancelled') : inScope.filter((t) => !isClosed(t.status));
 }
 
@@ -266,7 +269,11 @@ export default function MyTasks({ section, children }) {
   }, [search, channelFilter, priorityFilter, typeFilter, sortOrder]);
 
   const boardMode = viewMode === 'board' || viewMode === 'sprint';
-  const viewTasks = useMemo(() => tasksForView(tasks, activeView, currentUserId, { withClosed: boardMode }), [tasks, activeView, currentUserId, boardMode]);
+  const searching = search.trim().length > 0;
+  const viewTasks = useMemo(
+    () => tasksForView(tasks, activeView, currentUserId, { withClosed: boardMode, anyStatus: searching }),
+    [tasks, activeView, currentUserId, boardMode, searching],
+  );
   const shown = useMemo(() => applyFilters(viewTasks), [applyFilters, viewTasks]);
 
   // Channel sidebar counts follow the other filters (search/priority) but not the channel itself.
