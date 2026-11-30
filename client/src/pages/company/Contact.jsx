@@ -90,7 +90,7 @@ export default function Contact() {
                                 <h3 style={{ fontSize: 15 }}>{LEGAL.operator}</h3>
                                 <p style={{ marginTop: 4 }}>{BRAND.name} is offered by {LEGAL.operatorLine}.</p>
                                 <p style={{ marginTop: 8 }}>{LEGAL.address.map((line) => <React.Fragment key={line}>{line}<br /></React.Fragment>)}</p>
-                                <p style={{ marginTop: 8 }}>Email: <a href={`mailto:${LEGAL.email}`} className="orw-link">{LEGAL.email}</a></p>
+                                <p style={{ marginTop: 8 }}>Email: {LEGAL.emails.map((e, i) => <React.Fragment key={e}>{i > 0 && ', '}<a href={`mailto:${e}`} className="orw-link">{e}</a></React.Fragment>)}</p>
                                 <p style={{ marginTop: 4 }}>Grievance Officer: {LEGAL.grievanceOfficer}</p>
                             </address>
                         </div>

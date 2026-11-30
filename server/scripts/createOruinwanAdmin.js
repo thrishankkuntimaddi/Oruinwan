@@ -14,7 +14,7 @@ const bcrypt = require('bcryptjs');
 const { closePostgres } = require('../src/shared/postgres');
 const { users } = require('../src/identity');
 
-const ORUINWAN_ADMIN_EMAIL = process.env.ORUINWAN_ADMIN_EMAIL || 'platform-admin@oruinwan.com';
+const ORUINWAN_ADMIN_EMAIL = process.env.ORUINWAN_ADMIN_EMAIL || 'admin@poelys.com';
 const ORUINWAN_ADMIN_PASSWORD = process.env.ORUINWAN_ADMIN_PASS || crypto.randomBytes(12).toString('base64url');
 const ORUINWAN_ADMIN_USERNAME = 'Oruinwan Admin';
 

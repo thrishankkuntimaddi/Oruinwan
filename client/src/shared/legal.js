@@ -10,14 +10,17 @@ export const LEGAL = {
     proprietor: 'Thrishank Kuntimaddi',
     /** "Poelys, a sole proprietorship of Thrishank Kuntimaddi" */
     get operatorLine() { return `${this.operator}, ${this.form} of ${this.proprietor}`; },
-    address: ['5-12-1, B.C Colony', 'Gotluru', 'Andhra Pradesh 515672', 'India'],
+    /** A solo developer working remotely: no public street address. */
+    address: ['Remote location'],
     get addressLine() { return this.address.join(', '); },
     email: 'admin@poelys.com',
+    /** Every address people may write to (and no others). */
+    emails: ['admin@poelys.com', 'poelysproducts@gmail.com'],
     website: 'https://oruinwan.poelys.com',
     domain: 'oruinwan.poelys.com',
     /** Governing law and the courts that hear disputes. */
     law: 'the laws of India',
-    courts: 'the courts of Andhra Pradesh, India',
+    courts: 'the courts of India',
     /** Grievance Officer (Information Technology Act, 2000 and its Rules; DPDP Act, 2023). */
     grievanceOfficer: 'Thrishank Kuntimaddi',
     /** The youngest age the sign-up allows (server/src/features/auth/signupRules.js MIN_AGE). */

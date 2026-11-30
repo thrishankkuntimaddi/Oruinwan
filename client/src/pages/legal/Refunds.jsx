@@ -82,8 +82,8 @@ const SECTIONS = [
         content: (
             <div className="orw-contact-card">
                 <strong>Business:</strong> {LEGAL.operatorLine}<br />
-                <strong>Address:</strong> {LEGAL.addressLine}<br />
-                <strong>Email:</strong> <a href={`mailto:${SUPPORT}`}>{SUPPORT}</a><br />
+                <strong>Location:</strong> {LEGAL.addressLine}<br />
+                <strong>Email:</strong> {LEGAL.emails.map((e, i) => <React.Fragment key={e}>{i > 0 && ', '}<a href={`mailto:${e}`}>{e}</a></React.Fragment>)}<br />
                 <strong>Response time:</strong> Within 2 business days
             </div>
         ),

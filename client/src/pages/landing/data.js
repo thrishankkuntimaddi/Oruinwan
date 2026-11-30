@@ -190,16 +190,10 @@ export const STEPS = [
 
 // ── FAQ ────────────────────────────────────────────────────────────────
 export const FAQ = [
-    { q: `What is ${BRAND.name}?`, a: `${BRAND.name} is a free workspace for teams: chat, threads, huddles, tasks, notes and AI in one place, on the web, desktop, phone and tablet.` },
-    { q: 'Is it really free?', a: 'Yes. The Free plan has every feature, with limits sized for small teams: up to 4 signed-in devices, 2 workspaces you create and 2 you join, the owner plus 10 members per workspace, huddles of up to 10 people for 30 minutes, and 50 AI requests per person and 300 AI requests per workspace per day.' },
-    { q: 'What do Pro and Enterprise cost?', a: 'Pro is $5 per member per month billed yearly, or $6 monthly. It raises every limit: 100 members, unlimited channels, calls of 25 people for up to 5 hours and twice the AI (unlimited with your own AI key). Enterprise is priced for your company: we install and configure Oruinwan on your servers or cloud (or host it for you), connect your single sign-on and domain, and support your team. Use “Talk to us” on the pricing page.' },
-    { q: 'How do I upgrade to Pro?', a: 'Choose Upgrade to Pro on the pricing page and send the short email it opens. We reply with an invoice, and switch your workspace to Pro as soon as it is paid, usually the same business day. Nothing in your workspace moves or changes, the limits just go up.' },
-    { q: 'How do I sign in?', a: 'With your email and password, or with Google. New accounts verify their email address, and you can add passkeys and two-factor authentication in Settings.' },
-    { q: 'How do I bring my team in?', a: 'Create a workspace with the setup wizard, then share a team invite link anyone on your team can use, or send one-time links that work once. You can also invite people by email.' },
-    { q: 'Are messages encrypted?', a: `Yes. Messages in channels and DMs are encrypted on your device with per-conversation keys, and stay encrypted in transit and at rest. ${BRAND.name}'s server keeps a sealed copy of your key, protected by a server master key, so your devices unlock automatically after you sign in and AI agents can answer in encrypted conversations. Messages are never shown to admins. To hold that key yourself, run your own server.` },
-    { q: 'Can admins read our messages or see who is most active?', a: 'No. Admins manage people, workspaces and permissions. They never see messages or message counts, and there are no per-person activity metrics.' },
-    { q: 'Which AI models can we use?', a: 'Claude, ChatGPT, Gemini and Grok, or a model you host yourself. A workspace admin can install an agent for everyone, or each member can connect one with their own API key. Mention an agent in a channel or open a DM with it.' },
-    { q: 'What integrations are there?', a: 'GitHub, GitLab, Bitbucket, Jira, Linear, Slack, Zoom, cloud drives and incoming webhooks, plus automations that run on triggers you choose. You connect them with a personal token or a webhook URL.' },
-    { q: 'Which platforms are supported?', a: `${BRAND.name} runs in any modern browser; on a phone the website opens the same interface as the phone app, with notifications and call ringing. There are desktop apps for Mac, Windows and Linux, and an app for Android phones and tablets, with split view on larger screens. Everything syncs in real time, and the apps tell you when an update is ready.` },
-    { q: 'Can I type commands in chat?', a: 'Yes. Type / in any channel, DM, group or thread to see them: /task, /remind, /poll, /checklist, /huddle, /ai, /summarize, /later, /status and more. /help lists them all.' },
+    { q: `What is ${BRAND.name}?`, a: 'One workspace for your team: chat, huddles, tasks, notes and AI, on web, desktop and phone.' },
+    { q: 'Is it really free?', a: 'Yes. Every feature is free for small teams. Pro adds room as you grow.' },
+    { q: 'How do I upgrade to Pro?', a: 'The workspace owner chooses Upgrade to Pro on the pricing page. Nothing moves; the limits just go up.' },
+    { q: 'Are messages encrypted?', a: 'Yes, on your device, with a key for each conversation. Admins never see your messages.' },
+    { q: 'Which AI can we use?', a: 'Claude, ChatGPT, Gemini, Grok, or a model you host yourself.' },
+    { q: 'Which devices does it run on?', a: 'Any browser, Mac, Windows, Linux and Android. On iPhone and iPad, use Safari.' },
 ];

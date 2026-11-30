@@ -23,7 +23,7 @@ const SECTIONS = [
             <>
                 <p>This policy explains what personal data Oruinwan collects, why, who it is shared with, and the choices you have. It covers the website at{' '}
                     <a href={LEGAL.website}>{LEGAL.domain}</a>, the desktop apps and the Android and iPhone apps.</p>
-                <p>Oruinwan is run by <strong>{LEGAL.operatorLine}</strong>, {LEGAL.addressLine} (“we”, “us”). For your account data we are the data fiduciary under India’s
+                <p>Oruinwan is run by <strong>{LEGAL.operatorLine}</strong>, run by a solo developer from a remote location in India (“we”, “us”). For your account data we are the data fiduciary under India’s
                     Digital Personal Data Protection Act, 2023. For the content inside a workspace, the workspace owner decides who can see it, and we process it on their behalf.</p>
                 <List items={[
                     'We do not sell personal data or use it for advertising.',
@@ -204,8 +204,8 @@ const SECTIONS = [
                 <div className="orw-contact-card">
                     <strong>Grievance Officer:</strong> {LEGAL.grievanceOfficer}<br />
                     <strong>Business:</strong> {LEGAL.operatorLine}<br />
-                    <strong>Address:</strong> {LEGAL.addressLine}<br />
-                    <strong>Email:</strong> <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a><br />
+                    <strong>Location:</strong> {LEGAL.addressLine}<br />
+                    <strong>Email:</strong> {LEGAL.emails.map((e, i) => <React.Fragment key={e}>{i > 0 && ', '}<a href={`mailto:${e}`}>{e}</a></React.Fragment>)}<br />
                     <strong>Response:</strong> we acknowledge within 24 hours and resolve within 15 days
                 </div>
                 <p>We may update this policy. For changes that matter, we tell you by email or in the app before they take effect.</p>

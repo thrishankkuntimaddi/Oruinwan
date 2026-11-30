@@ -58,6 +58,8 @@ export const PLANS = [
         priceNote: 'free forever · no card',
         tagline: 'Every feature, for small teams getting started.',
         features: FREE_LIMITS.map((l) => `${l.label}: ${l.value}`),
+        // The landing page's short version; /pricing shows every limit.
+        highlights: ['Every feature included', 'Owner + 10 members', 'Huddles up to 10 people', '50 AI requests a day each'],
         cta: { label: 'Get started free', to: '/login?mode=signup' },
     },
     {
@@ -68,6 +70,7 @@ export const PLANS = [
         priceNote: `per member / month, billed yearly · $${PRO_PRICE.monthly} monthly`,
         tagline: 'More room for teams that run their work in one workspace.',
         features: [...PRO_LIMITS.map((l) => `${l.label}: ${l.value}`), 'Everything in Free'],
+        highlights: ['Everything in Free', 'Owner + 100 members, unlimited channels', 'Huddles up to 25 people, 5 hours', 'Email support'],
         cta: { label: 'Upgrade to Pro' },
     },
     {
@@ -78,6 +81,7 @@ export const PLANS = [
         priceNote: 'set up for your company · yearly contract',
         tagline: 'We install, configure and support Oruinwan for your whole company.',
         features: [...ENTERPRISE_FEATURES, 'Everything in Pro'],
+        highlights: ['Set up on your servers or ours', 'Single sign-on and your own domain', 'No plan limits', 'Priority support'],
         cta: { label: 'Talk to us' },
     },
 ];

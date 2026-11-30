@@ -16,7 +16,7 @@ const VALUES = [
 
 const FACTS = [
     { title: 'Who runs it', desc: `${BRAND.name} is built and run by ${LEGAL.operatorLine}.` },
-    { title: 'Where', desc: `${LEGAL.address.slice(-2).join(', ')}. Servers in Mumbai, India.` },
+    { title: 'Where', desc: 'A solo developer, working remotely. Servers in Mumbai, India.' },
     { title: 'How it’s funded', desc: 'By Pro subscriptions. No advertising, and we never sell data.' },
     { title: 'Where it runs', desc: 'On the web, Windows, macOS, Linux, Android and iPhone, from one codebase.' },
 ];
@@ -47,7 +47,7 @@ export default function About() {
                 </Grid>
             </Block>
 
-            <Block eyebrow="The company" title="Small, independent, and in India.">
+            <Block eyebrow="The company" title="Small, independent, and remote.">
                 <Grid min={220}>
                     {FACTS.map(f => (
                         <Card key={f.title} title={f.title}><p>{f.desc}</p></Card>

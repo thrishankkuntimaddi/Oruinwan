@@ -23,20 +23,20 @@ import Brand from '../pages/company/Brand';
 afterEach(cleanup);
 
 const text = (Page) => render(<MemoryRouter><Page /></MemoryRouter>).container.textContent;
-const PLACEHOLDERS = /Oruinwan Inc|Delaware|@oruinwan\.com|Data Protection Office|Monolith Gloss|Senior Full-Stack|Leadership Team/;
+const PLACEHOLDERS = /Gotluru|515672|Oruinwan Inc|Delaware|@oruinwan\.com|Data Protection Office|Monolith Gloss|Senior Full-Stack|Leadership Team/;
 
 describe('legal pages', () => {
     it('one place holds the operator', () => {
         expect(LEGAL.operatorLine).toBe('Poelys, a sole proprietorship of Thrishank Kuntimaddi');
-        expect(LEGAL.addressLine).toContain('Andhra Pradesh 515672');
+        expect(LEGAL.addressLine).toBe('Remote location');
         expect(BRAND.company).toBe(LEGAL.operator);
     });
 
-    it.each([['Terms', Terms], ['Privacy', Privacy], ['Refunds', Refunds]])('%s names the operator, address and date', (_, Page) => {
+    it.each([['Terms', Terms], ['Privacy', Privacy], ['Refunds', Refunds]])('%s names the operator, location and date', (_, Page) => {
         const t = text(Page);
         expect(t).toContain(LEGAL.operatorLine);
         expect(t).toContain(LEGAL.addressLine);
-        expect(t).toContain(LEGAL.email);
+        for (const e of LEGAL.emails) expect(t).toContain(e);
         expect(t).toContain(LEGAL.updated);
         expect(t).not.toMatch(PLACEHOLDERS);
     });
@@ -54,7 +54,7 @@ describe('legal pages', () => {
         },
     );
 
-    it('Contact shows the business address', () => {
+    it('Contact shows the business location', () => {
         const t = text(Contact);
         expect(t).toContain(LEGAL.operatorLine);
         for (const line of LEGAL.address) expect(t).toContain(line);

@@ -429,10 +429,10 @@ Backend code follows the feature-module layout in `server/src/features` and `ser
 
 ## Legal and contact
 
-The hosted service at [oruinwan.poelys.com](https://oruinwan.poelys.com) is offered by **Poelys**, a sole proprietorship of Thrishank Kuntimaddi, 5-12-1, B.C Colony, Gotluru, Andhra Pradesh 515672, India. Contact and Grievance Officer: Thrishank Kuntimaddi, [admin@poelys.com](mailto:admin@poelys.com).
+The hosted service at [oruinwan.poelys.com](https://oruinwan.poelys.com) is offered by **Poelys**, a sole proprietorship of Thrishank Kuntimaddi, a solo developer working remotely from India. Contact and Grievance Officer: Thrishank Kuntimaddi, [admin@poelys.com](mailto:admin@poelys.com) or [poelysproducts@gmail.com](mailto:poelysproducts@gmail.com).
 
 - [Terms of Service](https://oruinwan.poelys.com/terms), [Privacy Policy](https://oruinwan.poelys.com/privacy), [Cancellation & Refund Policy](https://oruinwan.poelys.com/refunds), [Cookies](https://oruinwan.poelys.com/cookies), [Delete your account](https://oruinwan.poelys.com/delete-account)
-- The pages are in `client/src/pages/legal/`; the business name, address, email and effective date live in one file, `client/src/shared/legal.js`.
+- The pages are in `client/src/pages/legal/`; the business name, location, email and effective date live in one file, `client/src/shared/legal.js`.
 
 If you self-host Oruinwan, you are the operator of your server: these pages describe our hosted service, so replace them with your own.
 

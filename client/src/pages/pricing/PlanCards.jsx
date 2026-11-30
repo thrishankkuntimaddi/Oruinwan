@@ -11,8 +11,9 @@ const ICONS = { free: Leaf, pro: Sparkles, enterprise: Building2 };
  * The three plan cards. `site` renders them for the public pages (orw buttons, links open the
  * app); otherwise for the signed-in app (gl buttons, the Free card is the current plan).
  * `proHref` replaces the Pro email link (the pricing page's online checkout, when it is on).
+ * `compact`: a few highlights per plan instead of every limit (the landing page; /pricing compares all).
  */
-const PlanCards = ({ site = false, currentPlan = null, proHref = null }) => {
+const PlanCards = ({ site = false, currentPlan = null, proHref = null, compact = false }) => {
     const btn = (primary) => (site
         ? `orw-btn orw-btn--lg orw-btn--block ${primary ? 'orw-btn--primary' : 'orw-btn--ghost'}`
         : `gl-btn gl-btn--lg gl-btn--block${primary ? ' gl-btn--primary' : ''}`);
@@ -41,7 +42,7 @@ const PlanCards = ({ site = false, currentPlan = null, proHref = null }) => {
                             <span>{plan.priceNote}</span>
                         </div>
                         <ul className="prc-card__list">
-                            {plan.features.map((f) => (
+                            {(compact && plan.highlights ? plan.highlights : plan.features).map((f) => (
                                 <li key={f}><Check size={15} aria-hidden="true" />{f}</li>
                             ))}
                         </ul>

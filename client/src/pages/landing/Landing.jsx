@@ -23,12 +23,21 @@ import './landing.css';
 // links always fetch the newest version.
 const RELEASE_DOWNLOADS = 'https://github.com/thrishankkuntimaddi/Oruinwan/releases/latest/download/';
 const DESKTOP_DOWNLOADS = [
-    { label: 'Mac · Apple Silicon', file: 'Oruinwan-Mac-AppleSilicon.dmg', primary: true },
-    { label: 'Mac · Intel', file: 'Oruinwan-Mac-Intel.dmg' },
-    { label: 'Windows', file: 'Oruinwan-Windows-Setup.exe' },
-    { label: 'Linux · AppImage', file: 'Oruinwan-Linux.AppImage' },
-    { label: 'Linux · .deb', file: 'Oruinwan-Linux.deb' },
+    { id: 'mac', label: 'Mac (Apple Silicon)', short: 'Mac', file: 'Oruinwan-Mac-AppleSilicon.dmg' },
+    { id: 'mac-intel', label: 'Mac (Intel)', short: 'Intel Mac', file: 'Oruinwan-Mac-Intel.dmg' },
+    { id: 'windows', label: 'Windows', short: 'Windows', file: 'Oruinwan-Windows-Setup.exe' },
+    { id: 'linux', label: 'Linux (AppImage)', short: 'AppImage', file: 'Oruinwan-Linux.AppImage' },
+    { id: 'linux-deb', label: 'Linux (.deb)', short: '.deb', file: 'Oruinwan-Linux.deb' },
 ];
+
+/** The desktop download for this visitor's system (Mac when it can't tell). */
+function desktopForVisitor() {
+    let p = '';
+    try { p = `${navigator.userAgentData?.platform || ''} ${navigator.platform || ''} ${navigator.userAgent || ''}`; } catch { /* no navigator */ }
+    if (/win/i.test(p)) return 'windows';
+    if (/linux|x11|ubuntu|debian/i.test(p) && !/android/i.test(p)) return 'linux';
+    return 'mac';
+}
 
 const spotlight = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -48,6 +57,7 @@ const Landing = () => {
     const navigate = useNavigate();
     const { hash } = useLocation();
     const { user } = useAuth();
+    const desktopMain = React.useMemo(() => DESKTOP_DOWNLOADS.find((d) => d.id === desktopForVisitor()), []);
     const rootRef = useRef(null);
 
     useEffect(() => {
@@ -268,6 +278,7 @@ const Landing = () => {
                                             Open {BRAND.name} web <ArrowRight size={14} />
                                         </AppLink>
                                     )}
+                                    <p className="orw-dl__more">Chrome, Edge, Firefox and Safari</p>
                                 </div>
                             </div>
                             <div className="orw-dl__item">
@@ -275,11 +286,15 @@ const Landing = () => {
                                 <h3>Desktop app</h3>
                                 <p>The full workspace in its own window, with split view, native notifications, quick reply and a tray icon.</p>
                                 <div className="orw-dl__actions">
-                                    {DESKTOP_DOWNLOADS.map((d) => (
-                                        <a key={d.file} className={`orw-btn orw-btn--block ${d.primary ? 'orw-btn--primary' : 'orw-btn--ghost'}`} href={`${RELEASE_DOWNLOADS}${d.file}`}>
-                                            <Download size={14} aria-hidden="true" /> {d.label}
-                                        </a>
-                                    ))}
+                                    <a className="orw-btn orw-btn--primary orw-btn--block" href={`${RELEASE_DOWNLOADS}${desktopMain.file}`}>
+                                        <Download size={14} aria-hidden="true" /> Download for {desktopMain.label}
+                                    </a>
+                                    <p className="orw-dl__more">
+                                        <span>Also:</span>
+                                        {DESKTOP_DOWNLOADS.filter((d) => d.id !== desktopMain.id).map((d) => (
+                                            <a key={d.id} className="orw-link" href={`${RELEASE_DOWNLOADS}${d.file}`}>{d.short}</a>
+                                        ))}
+                                    </p>
                                 </div>
                             </div>
                             <div className="orw-dl__item">
@@ -288,8 +303,9 @@ const Landing = () => {
                                 <p>An app built for one hand on phones, with split and wide layouts on tablets. On iPhone and iPad, use the web app in Safari.</p>
                                 <div className="orw-dl__actions">
                                     <a className="orw-btn orw-btn--primary orw-btn--block" href={`${RELEASE_DOWNLOADS}Oruinwan-Android.apk`}>
-                                        <Download size={14} aria-hidden="true" /> Android phones and tablets
+                                        <Download size={14} aria-hidden="true" /> Download for Android
                                     </a>
+                                    <p className="orw-dl__more">Android 7 or later, phones and tablets</p>
                                 </div>
                             </div>
                         </div>
@@ -303,9 +319,9 @@ const Landing = () => {
                 <section id="pricing" className="orw-section orw-section--slab" aria-label="Pricing">
                     <div className="orw-container">
                         <SectionHead center eyebrow="Pricing" title="Start free. Grow into Pro."
-                            lead="Every feature is in the Free plan. Pro gives growing teams more room for $5 per member a month, and with Enterprise we set Oruinwan up for your whole company." />
+                            lead="Every feature is free. Pro adds room for growing teams." />
                         <div className="prc-root">
-                            <PlanCards site />
+                            <PlanCards site compact />
                         </div>
                         <p className="orw-plans__note" data-reveal>
                             <Link to="/pricing">Compare every limit</Link>
@@ -319,6 +335,9 @@ const Landing = () => {
                     <div className="orw-container">
                         <SectionHead center eyebrow="FAQ" title="Questions, answered." />
                         <FAQ />
+                        <p className="orw-plans__note" data-reveal>
+                            More answers in the <Link to="/help">Help center</Link>
+                        </p>
                     </div>
                 </section>
 

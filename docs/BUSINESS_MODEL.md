@@ -112,7 +112,7 @@ next renewal and keeps Pro to the end of the paid period; full refunds for doubl
 after cancelling, or a payment that never switched Pro on.
 **Adding members mid-period:** the new count applies from the next charge (no surprise bills).
 
-**Who sells it:** Poelys, a sole proprietorship of Thrishank Kuntimaddi (address and contact in
+**Who sells it:** Poelys, a sole proprietorship of Thrishank Kuntimaddi (location and contact in
 `client/src/shared/legal.js`, shown on the Terms, Privacy, Refunds and Contact pages). Razorpay's
 KYC must match those details.
 
@@ -248,7 +248,7 @@ For Enterprise on the customer's own server, set `ORUINWAN_UNLIMITED=1` (or comp
 | GIPHY production key instead of the beta key (100 calls an hour) | GIF search stops working under load | Done (owner, 2026-11-05) |
 | Play Store declarations (full-screen intent, foreground service, Data safety) and AAB upload | Android distribution | **Owner to do** |
 | Bigger server, monitoring and alerts (§5) | Paying teams expect uptime | To do before 10 paying teams |
-| Terms of service, privacy, refund and contact pages with the real operator, address and Indian law | Razorpay checks them before activating the account | Done (2026-11-30): Poelys, Andhra Pradesh address, admin@poelys.com, Grievance Officer |
+| Terms of service, privacy, refund and contact pages with the real operator, address and Indian law | Razorpay checks them before activating the account | Done (2026-11-30): Poelys, remote location (solo developer), admin@poelys.com, Grievance Officer |
 | Online checkout | Removes the manual step | Code done (Razorpay, [billing API](api/billing.md)); owner adds keys, plans and the webhook |
 | Encryption wording: "encrypted, with a sealed server copy of each key", never "zero-knowledge" | Honesty; Enterprise buyers check | Done (README, PRD, landing, in-app docs) |
 

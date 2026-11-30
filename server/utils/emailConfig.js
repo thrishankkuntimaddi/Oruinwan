@@ -38,7 +38,7 @@ function resolveSender(env = process.env) {
     parseFrom(env.EMAIL_FROM, name) ||
     parseFrom(env.SMTP_USER, name) ||
     parseFrom(env.SMTP_FALLBACK_USER, name) ||
-    { name, email: 'no-reply@oruinwan.com' }
+    { name, email: 'admin@poelys.com' }
   );
 }
 

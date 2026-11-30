@@ -477,6 +477,9 @@
 .orw-dl__item h3 { margin-top: 22px; font-size: 18px; font-weight: 700; }
 .orw-dl__item p { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--o-text-2); flex: 1; }
 .orw-dl__actions { display: flex; flex-direction: column; gap: 8px; margin-top: 24px; }
+/* One button per card, then one quiet line (other systems, or what it runs on), so the three cards line up. */
+.orw-dl__item .orw-dl__more { flex: none; margin: 4px 0 0; min-height: 20px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; font-size: 12.5px; line-height: 1.6; color: var(--o-text-3); text-align: center; }
+.orw-dl__more .orw-link { font-size: inherit; }
 
 /* ── FAQ ──────────────────────────────────────────────────────────────── */
 .orw-faq { max-width: 860px; margin: 0 auto; border-top: 1px solid var(--o-line-2); }

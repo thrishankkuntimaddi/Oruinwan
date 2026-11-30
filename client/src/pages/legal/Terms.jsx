@@ -12,7 +12,6 @@ import LEGAL from '../../shared/legal';
 // Keep the plans and billing wording in step with Refunds.jsx and docs/BUSINESS_MODEL.md.
 
 const List = ({ items }) => <ul>{items.map(t => <li key={typeof t === 'string' ? t : t.key}>{t}</li>)}</ul>;
-const Mail2 = () => <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a>;
 
 const SECTIONS = [
     {
@@ -21,7 +20,7 @@ const SECTIONS = [
         title: 'Who we are',
         content: (
             <>
-                <p>Oruinwan is offered by <strong>{LEGAL.operatorLine}</strong> (“Poelys”, “we”, “us”), with its place of business at {LEGAL.addressLine}.
+                <p>Oruinwan is offered by <strong>{LEGAL.operatorLine}</strong> (“Poelys”, “we”, “us”), run by a solo developer from a remote location in India.
                     Oruinwan is available at <a href={LEGAL.website}>{LEGAL.domain}</a>, as desktop apps, and as Android and iPhone apps.</p>
                 <p>These Terms of Service (“Terms”) are an agreement between you and Poelys. By creating an account or using Oruinwan you accept these Terms
                     and our <Link to="/privacy">Privacy Policy</Link>. If you don’t agree, please don’t use Oruinwan.</p>
@@ -206,8 +205,8 @@ const SECTIONS = [
                 <div className="orw-contact-card">
                     <strong>Grievance Officer:</strong> {LEGAL.grievanceOfficer}<br />
                     <strong>Business:</strong> {LEGAL.operatorLine}<br />
-                    <strong>Address:</strong> {LEGAL.addressLine}<br />
-                    <strong>Email:</strong> <Mail2 /><br />
+                    <strong>Location:</strong> {LEGAL.addressLine}<br />
+                    <strong>Email:</strong> {LEGAL.emails.map((e, i) => <React.Fragment key={e}>{i > 0 && ', '}<a href={`mailto:${e}`}>{e}</a></React.Fragment>)}<br />
                     <strong>Response:</strong> we acknowledge complaints within 24 hours and resolve them within 15 days
                 </div>
             </>
