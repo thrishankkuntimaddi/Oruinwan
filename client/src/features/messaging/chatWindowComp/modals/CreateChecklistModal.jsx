@@ -34,7 +34,7 @@ export default function CreateChecklistModal({ onCreate, onClose }) {
         <div onClick={e => { if (e.target === e.currentTarget) onClose(); }}
             style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'var(--bg-overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <form data-testid="checklist-modal" onSubmit={submit}
-                style={{ width: 380, background: 'var(--bg-surface)', border: '1px solid var(--border-accent)', borderRadius: 'var(--r-sm)', padding: 18, fontFamily: FONT, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                style={{ width: 380, maxWidth: 'calc(100vw - 32px)', background: 'var(--bg-surface)', border: '1px solid var(--border-accent)', borderRadius: 'var(--r-sm)', padding: 18, fontFamily: FONT, display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600, fontSize: 14, color: 'var(--text-primary)' }}><ListChecks size={16} /> New checklist</span>
                     <button type="button" aria-label="Close" onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}><X size={16} /></button>

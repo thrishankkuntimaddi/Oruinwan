@@ -43,7 +43,7 @@ const DeleteWorkspaceModal = ({
             style={{ position: 'fixed', inset: 0, background: 'var(--bg-overlay)', zIndex: 70, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font)' }}
             onClick={e => { if (e.target === e.currentTarget && !deleting) setShowDeleteConfirm(false); }}
         >
-            <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: 'var(--r-sm)', width: '420px', position: 'relative', overflow: 'hidden' }}>
+            <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: 'var(--r-sm)', width: '420px', maxWidth: 'calc(100vw - 32px)', position: 'relative', overflow: 'hidden' }}>
                 {}
                 <div style={{ height: '2px', background: 'var(--state-danger)', width: '100%' }} />
 

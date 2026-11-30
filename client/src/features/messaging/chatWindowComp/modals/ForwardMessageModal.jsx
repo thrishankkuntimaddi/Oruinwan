@@ -74,7 +74,7 @@ export default function ForwardMessageModal({ onClose, onForward, currentChatId,
             animation: 'fadeIn 180ms ease',
         }}>
             <div style={{
-                width: '380px', maxHeight: '80vh',
+                width: '380px', maxWidth: 'calc(100vw - 32px)', maxHeight: '80vh',
                 backgroundColor: 'var(--bg-surface)',
                 border: '1px solid var(--border-accent)',
                 borderRadius: 'var(--r-sm)',

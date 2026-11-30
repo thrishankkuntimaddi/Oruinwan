@@ -88,6 +88,7 @@ export default function ContactInfoModal({ chat, onClose }) {
             <div style={{
                 position: 'relative', zIndex: 10,
                 width: '360px',
+                maxWidth: 'calc(100vw - 32px)',
                 backgroundColor: 'var(--bg-surface)',
                 border: '1px solid var(--border-accent)',
                 borderRadius: 'var(--r-sm)',

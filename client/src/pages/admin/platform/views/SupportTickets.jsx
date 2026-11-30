@@ -3,6 +3,7 @@ import api from '@services/api';
 import { MessageCircle, X } from 'lucide-react';
 import { useToast } from '../../../../contexts/ToastContext';
 import logger from '../../../../utils/logger';
+import { useIsMobile } from '../../../../hooks/useIsMobile';
 
 const statusStyle = (status) => {
     const map = {
@@ -18,6 +19,8 @@ const SupportTickets = () => {
     const [tickets, setTickets] = useState([]);
     const [loading, setLoading] = useState(true);
     const [selectedTicket, setSelectedTicket] = useState(null);
+    // Phones show the list or the open ticket, not both side by side.
+    const phone = useIsMobile();
     const [reply, setReply] = useState('');
     const { showToast } = useToast();
 
@@ -60,7 +63,7 @@ const SupportTickets = () => {
     return (
         <div style={{ height: 'calc(100vh - 140px)', display: 'flex', gap: '1px', background: 'var(--border-subtle)', fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}>
             {}
-            <div style={{ width: '320px', flexShrink: 0, background: 'var(--bg-surface)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div style={{ width: phone ? '100%' : '320px', flexShrink: 0, background: 'var(--bg-surface)', display: phone && selectedTicket ? 'none' : 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                 <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-primary)' }}>Support Tickets</span>
                     <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', padding: '2px 6px', border: '1px solid var(--border-accent)' }}>{tickets.length}</span>
@@ -88,7 +91,7 @@ const SupportTickets = () => {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
                             <StatusBadge status={selectedTicket.status} />
                             <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>ID: {selectedTicket._id.slice(-6)}</span>
-                            <button onClick={() => setSelectedTicket(null)} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
+                            <button onClick={() => setSelectedTicket(null)} aria-label="Close ticket" style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', minWidth: 32, minHeight: 32 }}>
                                 <X size={16} />
                             </button>
                         </div>
@@ -146,7 +149,7 @@ const SupportTickets = () => {
                         </div>
                     </div>
                 </div>
-            ) : (
+            ) : phone ? null : (
                 <div style={{ flex: 1, background: 'var(--bg-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '12px' }}>
                     <MessageCircle size={40} style={{ color: 'var(--text-muted)', opacity: 0.3 }} />
                     <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Select a ticket to view details</p>
