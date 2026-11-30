@@ -55,6 +55,22 @@ test('members list their workspace pages; others are refused', async () => {
     await expect(service.getPages(MEMBER, OTHER_WS)).rejects.toMatchObject({ statusCode: 403 });
 });
 
+test('the page list carries no version history and only the start of long pages', async () => {
+    const selected = [];
+    KnowledgePage.find.mockImplementation(() => {
+        const q = query([page({ content: 'x'.repeat(5000) }), page({ content: 'short' })]);
+        const select = q.select;
+        q.select = (f) => { selected.push(f); return select ? select.call(q, f) : q; };
+        return q;
+    });
+    const { pages } = await service.getPages(MEMBER, WS);
+    expect(selected).toContain('-versions');
+    expect(pages[0].content).toHaveLength(1000);
+    expect(pages[0].contentTruncated).toBe(true);
+    expect(pages[1]).toMatchObject({ content: 'short' });
+    expect(pages[1].contentTruncated).toBeUndefined();
+});
+
 test('a page outside your workspaces is not found, for reading, editing and deleting', async () => {
     KnowledgePage.findById.mockImplementation(() => query(page()));
     await expect(service.getPage(OUTSIDER, PAGE)).rejects.toMatchObject({ statusCode: 404 });

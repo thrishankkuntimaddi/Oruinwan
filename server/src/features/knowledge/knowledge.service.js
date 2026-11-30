@@ -136,6 +136,8 @@ async function createPage(userId, workspaceId, data) {
     return { page: out };
 }
 
+const LIST_CONTENT_CHARS = 1000;
+
 async function getPages(userId, workspaceId, filters = {}) {
     await assertMember(workspaceId, userId);
     const query = { workspaceId, isDeleted: false };
@@ -149,9 +151,18 @@ async function getPages(userId, workspaceId, filters = {}) {
         query.categoryId = String(filters.categoryId);
     }
 
+    // A list, not the pages: no version history (up to 50 copies of each page), and only
+    // the start of each page's content (enough for a preview line). GET /pages/:id has it all.
     const pages = await KnowledgePage.find(query)
+        .select('-versions')
         .sort({ createdAt: -1 })
         .lean();
+    for (const p of pages) {
+        if (typeof p.content === 'string' && p.content.length > LIST_CONTENT_CHARS) {
+            p.content = p.content.slice(0, LIST_CONTENT_CHARS);
+            p.contentTruncated = true;
+        }
+    }
     await hydrate(pages, { createdBy: CREATOR });
 
     return { pages };
