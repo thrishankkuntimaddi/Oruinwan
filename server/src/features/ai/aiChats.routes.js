@@ -29,7 +29,7 @@ router.use(async (req, res, next) => {
             return res.status(400).json({ message: 'workspaceId is required' });
         }
         const ws = await identity.workspaces.findById(workspaceId, { activeOnly: true });
-        const member = ws && (ws.members || []).some((m) => String(m.user?._id || m.user) === String(req.user.sub) && m.status !== 'removed');
+        const member = ws && (ws.members || []).some((m) => String(m.user?._id || m.user) === String(req.user.sub) && (m.status || 'active') === 'active');
         if (!member) return res.status(403).json({ message: 'You are not a member of this workspace', code: 'WORKSPACE_ACCESS_DENIED' });
         req.historyWorkspace = String(workspaceId);
         return next();

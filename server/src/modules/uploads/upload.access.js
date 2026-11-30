@@ -20,7 +20,7 @@ function idEq(a, b) {
 async function isWorkspaceMember(workspaceId, userId) {
     if (!workspaceId || !mongoose.isValidObjectId(String(workspaceId))) return false;
     const ws = await require('../../identity').workspaces.findById(workspaceId);
-    return !!ws && ws.members.some(m => idEq(m.user, userId) && m.status !== 'removed');
+    return !!ws && ws.members.some(m => idEq(m.user, userId) && (m.status || 'active') === 'active');
 }
 
 async function canAccessMessage(msg, userId) {

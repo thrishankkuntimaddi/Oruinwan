@@ -222,7 +222,7 @@ exports.importTemplate = async (req, res) => {
     }
 
     const ws = await identity.workspaces.findById(workspaceId);
-    if (!ws || !ws.members.some(m => String(m.user) === String(userId) && m.status !== 'removed')) return res.status(403).json({ message: 'You are not a member of the target workspace' });
+    if (!ws || !ws.members.some(m => String(m.user) === String(userId) && (m.status || 'active') === 'active')) return res.status(403).json({ message: 'You are not a member of the target workspace' });
 
     // Channels (with encryption keys), settings and feature toggles.
     const before = await Channel.countDocuments({ workspace: workspaceId });
