@@ -31,13 +31,22 @@ async function runChecks() {
         const { res, ms } = await timed(`${API_BASE}/api/health`);
         const body = await res.json().catch(() => ({}));
         results.api = { status: res.status < 500 ? 'operational' : 'outage', latency: ms };
+        // /api/health: { postgres: 'ok', mongodb: 'connected', redis: 'ready' } when all is well.
+        const dbs = [['Postgres', body.postgres, 'ok'], ['MongoDB', body.mongodb, 'connected']];
+        const down = dbs.filter(([, v, good]) => v !== good);
         results.database = {
-            status: body.mongodb === 'connected' ? 'operational' : body.mongodb ? 'degraded' : 'outage',
-            detail: body.mongodb || 'unknown',
+            status: !down.length ? 'operational' : down.length === dbs.length && !body.postgres && !body.mongodb ? 'outage' : 'degraded',
+            detail: down.map(([name, v]) => `${name}: ${v || 'unknown'}`).join(', '),
+        };
+        // 'disabled': a single-server install without Redis, which works without it.
+        results.cache = {
+            status: body.redis === 'ready' || body.redis === 'disabled' ? 'operational' : body.redis ? 'degraded' : 'unknown',
+            detail: body.redis ? `Redis: ${body.redis}` : 'not reported',
         };
     } catch {
         results.api = { status: 'outage' };
         results.database = { status: 'unknown', detail: 'API unreachable' };
+        results.cache = { status: 'unknown', detail: 'API unreachable' };
     }
 
     try {
@@ -54,7 +63,8 @@ async function runChecks() {
 
 const CHECKS = [
     { key: 'api', name: 'Web API' },
-    { key: 'database', name: 'Database' },
+    { key: 'database', name: 'Databases' },
+    { key: 'cache', name: 'Live updates and presence (cache)' },
     { key: 'realtime', name: 'Real-time messaging (WebSocket)' },
 ];
 

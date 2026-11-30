@@ -57,8 +57,9 @@ yarn build && yarn dev:all
 - **Server layout.** Code goes in a feature module under `server/src/features/<area>` or
   `server/src/modules/<area>`. PostgreSQL changes go in a new numbered migration; never edit an
   old one.
-- **UI.** Keep the existing theme (`client/src/styles/gloss.css`) and make sure screens work in both
-  light and dark.
+- **UI.** Screens must work in both designs, Liquid Glass (the default: `platform/theme/liquid-glass.css`,
+  web mapping `client/src/styles/liquid-glass-app.css`) and Unslop (`client/src/styles/unslop-app.css`,
+  `mobile/src/styles/unslop.css`), in light and dark. Never put Unslop rules in the Glass files.
 - **Plain language.** Copy people read is short and concrete: say what happens, not what the
   system is.
 

@@ -112,7 +112,7 @@ function HuddleProviderImpl({ workspaceId, children }) {
     const { user: currentUser } = useAuth();
     const { showToast } = useToast();
 
-    // "You're already in a call" questions: { kind: 'switch' | 'move', current, run(extraOpts) }.
+    // Questions before a call: { kind: 'start' | 'switch' | 'move', current, run(extraOpts) }.
     const [conflict, setConflict] = useState(null);
     // The last start/join the person asked for, to retry it after a server-side conflict.
     const pendingActionRef = useRef(null);
@@ -317,6 +317,18 @@ function HuddleProviderImpl({ workspaceId, children }) {
         pendingActionRef.current = again;
         // A new call has no id yet, so it can only be a "switch" (fixed meeting ids may be a "move").
         if (askFirst(opts.huddleId || '__new__', opts, again)) return Promise.resolve(null);
+        // A brand-new huddle goes live for other people (they're rung or see it), so ask first.
+        // A meeting's fixed call (opts.huddleId) was started on purpose from its page.
+        if (!opts.confirmed && !opts.huddleId) {
+            setConflict({
+                kind: 'start',
+                current: { channelName: opts.channelName || null, dmId: target?.dmId || null, title, video: !!opts.video },
+                run: again,
+                // Conversation calls show their own errors (runConnect stays quiet for them).
+                quiet: !!opts.quiet,
+            });
+            return Promise.resolve(null);
+        }
         return runConnect('Starting huddle', async () => {
             const h = huddleRef.current;
             if (h.active && opts.huddleId && h.huddleId === opts.huddleId) return h.huddleId;
@@ -362,6 +374,10 @@ function HuddleProviderImpl({ workspaceId, children }) {
         const c = conflict;
         setConflict(null);
         if (!yes || !c) return;
+        if (c.kind === 'start') {
+            c.run({}).catch((err) => { if (c.quiet) showToast(describeConnectError(err), 'error'); });
+            return;
+        }
         if (c.kind === 'move') {
             const muted = c.current && c.current.audioEnabled === false;
             c.run({ transfer: true, startMuted: muted }).catch(() => {});
@@ -369,7 +385,7 @@ function HuddleProviderImpl({ workspaceId, children }) {
         }
         // Leaving my call on this device happens inside the retry; another device is told by the server.
         c.run({ switchCall: true }).catch(() => {});
-    }, [conflict]);
+    }, [conflict, showToast]);
 
     /** "Move here": bring my call from another device to this one, keeping mute and camera. */
     const moveCallHere = useCallback(() => {

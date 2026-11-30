@@ -12,9 +12,35 @@ export function whereText(current) {
     return 'in a call';
 }
 
-/** The words of a "switch?" / "move here?" question. */
+/** The words of a "start?" / "switch?" / "move here?" question. */
 export function conflictText(conflict) {
     const c = conflict?.current;
+    if (conflict?.kind === 'start') {
+        const kind = c?.video ? 'video huddle' : 'huddle';
+        if (c?.dmId) {
+            const who = (c.title || '').replace(/^Call with /, '') || 'them';
+            return {
+                title: c.video ? 'Start a video call?' : 'Start a call?',
+                body: `${who === 'them' ? 'They' : who} will be rung and can join right away.`,
+                yes: 'Call',
+                no: 'Cancel',
+            };
+        }
+        if (c?.channelName) {
+            return {
+                title: `Start a ${kind}?`,
+                body: `Start a ${kind} in ${callTitle({ channelName: c.channelName })}? Members of the channel will see it and can join.`,
+                yes: 'Start',
+                no: 'Cancel',
+            };
+        }
+        return {
+            title: `Start a ${kind}?`,
+            body: `Start a ${kind} for the workspace? Everyone in the workspace can see it and join.`,
+            yes: 'Start',
+            no: 'Cancel',
+        };
+    }
     if (conflict?.kind === 'move') {
         return {
             title: 'Move the call here?',
@@ -33,7 +59,7 @@ export function conflictText(conflict) {
     };
 }
 
-/** Asked before a second call, or before taking over a call from another device. */
+/** Asked before starting a huddle, before a second call, or before taking over a call from another device. */
 export function ConflictDialog({ conflict, onAnswer }) {
     if (!conflict) return null;
     const t = conflictText(conflict);

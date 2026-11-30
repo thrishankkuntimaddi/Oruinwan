@@ -1,44 +1,45 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Users, Sparkles, Globe, Shield, ArrowRight, Building2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Users, Sparkles, Globe, Shield, ArrowRight, Building2, Github, MapPin } from 'lucide-react';
 import PublicPageShell from '../../components/layout/PublicPageShell';
 import { PageHero, Block, Split, Grid, Card, CTABand } from '../../components/public/PublicKit';
 import BRAND from '../../shared/brand';
+import LEGAL from '../../shared/legal';
+import { REPO_URL } from '../landing/data';
 
 const VALUES = [
-    { icon: Users, color: '#8ea6ff', title: 'People first', desc: 'Every product decision starts with one question: does this make the people using it better at what they do?' },
-    { icon: Sparkles, color: '#c8a274', title: 'AI with purpose', desc: 'AI should augment human judgment, not replace it. Agents work alongside your team, in the conversations you choose.' },
-    { icon: Globe, color: '#5cc995', title: 'Radical transparency', desc: 'We publish what we do, how we do it, and why. Internally and externally. No black boxes.' },
-    { icon: Shield, color: '#b59cff', title: 'Security as default', desc: 'Privacy and security aren’t premium features. They’re the baseline every user deserves.' },
+    { icon: Users, color: '#8ea6ff', title: 'People first', desc: 'Every decision starts with one question: does this make the people using it better at what they do?' },
+    { icon: Sparkles, color: '#c8a274', title: 'AI with purpose', desc: 'AI should help people think, not replace them. Agents work alongside your team, only in the conversations you choose.' },
+    { icon: Globe, color: '#5cc995', title: 'Open by default', desc: `${BRAND.name}’s code is public on GitHub under the MIT License. You can read how it works, or run it yourself.` },
+    { icon: Shield, color: '#b59cff', title: 'Privacy as the baseline', desc: 'Messages are encrypted on your device, admins can’t read them, and there are no per-person activity reports. On every plan, including Free.' },
 ];
 
-const TEAM = [
-    { name: 'Leadership', role: 'Company direction & strategy', initial: 'LD' },
-    { name: 'Engineering', role: 'Platform & backend', initial: 'EN' },
-    { name: 'Design', role: 'Product design', initial: 'DE' },
-    { name: 'AI', role: 'Agents and integrations', initial: 'AI' },
+const FACTS = [
+    { title: 'Who runs it', desc: `${BRAND.name} is built and run by ${LEGAL.operatorLine}.` },
+    { title: 'Where', desc: `${LEGAL.address.slice(-2).join(', ')}. Servers in Mumbai, India.` },
+    { title: 'How it’s funded', desc: 'By Pro subscriptions. No advertising, and we never sell data.' },
+    { title: 'Where it runs', desc: 'On the web, Windows, macOS, Linux, Android and iPhone, from one codebase.' },
 ];
 
 export default function About() {
-    const navigate = useNavigate();
     return (
         <PublicPageShell title="About">
             <PageHero
                 crumb="About"
                 eyebrow={`About ${BRAND.name}`}
                 icon={Building2}
-                title={<>We’re building the workspace <span className="orw-gloss-text">teams actually want to use.</span></>}
-                lead={`${BRAND.company} builds ${BRAND.name} for teams that were losing hours every week switching between chat, tasks, docs and meetings. We built the workspace we wished existed.`}
+                title={<>One workspace for <span className="orw-gloss-text">a team’s conversations.</span></>}
+                lead={`${BRAND.name} brings chat, huddles, tasks, notes and AI into one place, for teams that lose hours every week switching between tools.`}
             />
 
             <Block>
-                <Split eyebrow="Our mission" title="Make every team feel like a world-class team.">
-                    <p>How a team communicates matters as much as what it works on. The right tools don’t just organise work; they create the clarity and psychological safety that let people do their best work.</p>
-                    <p>{BRAND.name} is built on the conviction that enterprise-grade tools don’t have to be enterprise-grade painful. Simple, fast, beautiful, and powerful enough to run a whole company.</p>
+                <Split eyebrow="Why it exists" title="Good tools shouldn’t need a big budget.">
+                    <p>How a team talks matters as much as what it works on. {BRAND.name} keeps the conversation, the decisions and the work in one place, so nothing gets lost between apps.</p>
+                    <p>Most of it is free for good. Pro adds more room for teams that need it, at a price a small team can pay.</p>
                 </Split>
             </Block>
 
-            <Block eyebrow="Our values" title="What we hold ourselves to." slab>
+            <Block eyebrow="What we hold to" title="Our values." slab>
                 <Grid min={240}>
                     {VALUES.map(v => (
                         <Card key={v.title} icon={v.icon} color={v.color} title={v.title}><p>{v.desc}</p></Card>
@@ -46,25 +47,27 @@ export default function About() {
                 </Grid>
             </Block>
 
-            <Block eyebrow="The team" title="Small team. Big ambitions.">
+            <Block eyebrow="The company" title="Small, independent, and in India.">
                 <Grid min={220}>
-                    {TEAM.map(t => (
-                        <Card key={t.name} title={t.name}>
-                            <span className="orw-card__icon" style={{ order: -1, fontSize: 13, fontWeight: 700, letterSpacing: '0.05em' }} aria-hidden="true">{t.initial}</span>
-                            <p>{t.role}</p>
-                        </Card>
+                    {FACTS.map(f => (
+                        <Card key={f.title} title={f.title}><p>{f.desc}</p></Card>
                     ))}
                 </Grid>
             </Block>
 
             <CTABand
-                eyebrow="Careers"
-                title="Want to build this with us?"
-                lead="We’re a small team building something big. If that sounds exciting, take a look at our open roles."
+                eyebrow="Get involved"
+                title="Read the code, or say hello."
+                lead={`Found a bug, have an idea, or want to contribute? ${BRAND.name} is built in the open.`}
                 actions={
-                    <button type="button" className="orw-btn orw-btn--primary orw-btn--lg" onClick={() => navigate('/careers')}>
-                        View open roles <ArrowRight size={16} />
-                    </button>
+                    <>
+                        <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="orw-btn orw-btn--primary orw-btn--lg">
+                            <Github size={16} aria-hidden="true" /> View on GitHub
+                        </a>
+                        <Link to="/contact" className="orw-btn orw-btn--ghost orw-btn--lg">
+                            <MapPin size={16} aria-hidden="true" /> Contact <ArrowRight size={16} aria-hidden="true" />
+                        </Link>
+                    </>
                 }
             />
         </PublicPageShell>

@@ -55,6 +55,7 @@ test('a DM call: rings first, video and screen reach the other side, whiteboard 
 
   // Alice calls (voice). Until Bob answers she sees "Calling…", not a running clock.
   await alice.locator('button[title="Start Voice Call"], button[title="Start huddle"]').first().click();
+  await alice.getByTestId('call-conflict-yes').click(); // "Start a huddle?"
   const aliceCall = alice.getByTestId('call-screen');
   await expect(aliceCall).toBeVisible();
   await expect(alice.getByTestId('call-time')).toHaveText('Calling…');

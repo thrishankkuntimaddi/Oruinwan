@@ -25,7 +25,7 @@ The desktop apps (`../desktop`) run the web client (`../client` in app mode).
 | **Encryption** | Same encryption scheme as the web client: RSA-2048 identity keys, AES-256-GCM messages. Keys are created on first sign-in or unlocked with the password, then kept on the phone as non-extractable keys. |
 | **Updates** | Android (phones and tablets): the app checks for new releases, downloads the APK, verifies its checksum and signing key, then hands it to Android's installer. iPhone and iPad: TestFlight / the App Store. Data is kept. |
 | **Feature flags** | Firebase Remote Config can switch features on or off, or roll them out to a percentage of installs, without a new build. |
-| **Themes** | Light, dark and system, in the web client's "Monolith Gloss" palette. |
+| **Themes** | Light, dark and system, in two designs: Liquid Glass (default) and Unslop (Settings → Appearance → Design). |
 
 | **Workspaces** | Create one in three steps (name, project, teammates: share a team invite link or invite by email). After sign-in, a "Welcome back" list of your workspaces. |
 | **Oruinwan AI in chats** | Mention `@ai` in a channel, DM or thread; typing `@a` suggests it. The answer streams in live for everyone in the conversation. |

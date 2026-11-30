@@ -52,6 +52,7 @@ Sign in with Google or your email, create a workspace, and invite your team with
 - **App category:** Business
 - **Tags:** Team communication, Productivity
 - **Contact email:** admin@poelys.com
+- **Developer name / address (Play Console → Developer account):** Poelys (Thrishank Kuntimaddi), 5-12-1, B.C Colony, Gotluru, Andhra Pradesh 515672, India. Keep it the same as `client/src/shared/legal.js`.
 - **Website:** https://oruinwan.poelys.com
 
 ## App content (Policy → App content)

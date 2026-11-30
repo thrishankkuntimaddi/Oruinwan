@@ -1,7 +1,8 @@
 # Page kit: how every screen is laid out
 
 Import from `components/ui/page.js` (it re-exports `components/company-dash/dashUi.jsx`).
-Keep the theme as it is: Monolith Gloss tokens and `gl-*` / `cd-*` classes only. **Never write a
+Keep the theme as it is: the theme tokens and `gl-*` / `cd-*` classes only (Liquid Glass maps them in
+`styles/liquid-glass-app.css`, Unslop in `styles/unslop-app.css`). **Never write a
 colour literal** (`#6366f1`, `rgba(…)`, Tailwind `bg-blue-500`, `text-gray-600`…) in a screen; use
 `var(--accent)`, `var(--text-primary|secondary|muted)`, `var(--bg-base|surface|hover|active)`,
 `var(--border-subtle|default)`, `var(--state-success|warning|danger)`, `var(--gl-accent-soft|line)`.

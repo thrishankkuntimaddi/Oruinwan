@@ -90,11 +90,11 @@ Rules that apply to every plan:
 
 ---
 
-## 3. How a team buys Pro today (manual, until online billing)
+## 3. How a team buys Pro by email (fallback)
 
-No payment provider is connected yet (the company console's billing sits behind the `billing` flag).
-Until it is, Pro is sold by email. This is deliberate: the first 20–50 paying teams are worth a
-personal conversation.
+Online checkout through Razorpay is built (§7). Until its keys, plans and webhook are set on the
+server, and afterwards for anyone who asks, Pro is sold by email. The first 20–50 paying teams are
+worth a personal conversation anyway.
 
 1. The owner presses **Upgrade to Pro** (website, web app, desktop or phone). It opens an email to
    `admin@poelys.com` with the workspace name, owner email, member count, yearly/monthly and country
@@ -106,11 +106,15 @@ personal conversation.
 4. Put a renewal reminder 14 days before the period ends. If it isn't renewed, set the plan back to
    `free` (nothing is deleted; see grandfathering).
 
-**Refunds:** monthly, none after the month starts; yearly, pro-rata within the first 30 days.
-**Adding members mid-year:** invoice the difference at the next renewal (no surprise bills).
+**Refunds:** as the public [Cancellation & Refund Policy](https://oruinwan.poelys.com/refunds)
+(`client/src/pages/legal/Refunds.jsx`) says: no refunds for partial periods; cancelling stops the
+next renewal and keeps Pro to the end of the paid period; full refunds for double charges, charges
+after cancelling, or a payment that never switched Pro on.
+**Adding members mid-period:** the new count applies from the next charge (no surprise bills).
 
-When this takes more than an hour a week, connect Stripe / Razorpay checkout and turn on the `billing`
-flag (see §8).
+**Who sells it:** Poelys, a sole proprietorship of Thrishank Kuntimaddi (address and contact in
+`client/src/shared/legal.js`, shown on the Terms, Privacy, Refunds and Contact pages). Razorpay's
+KYC must match those details.
 
 ---
 
@@ -244,7 +248,7 @@ For Enterprise on the customer's own server, set `ORUINWAN_UNLIMITED=1` (or comp
 | GIPHY production key instead of the beta key (100 calls an hour) | GIF search stops working under load | Done (owner, 2026-11-05) |
 | Play Store declarations (full-screen intent, foreground service, Data safety) and AAB upload | Android distribution | **Owner to do** |
 | Bigger server, monitoring and alerts (§5) | Paying teams expect uptime | To do before 10 paying teams |
-| Terms of service and refund policy pages that mention Pro and Enterprise | Razorpay checks them before activating the account | **Owner to do** |
+| Terms of service, privacy, refund and contact pages with the real operator, address and Indian law | Razorpay checks them before activating the account | Done (2026-11-30): Poelys, Andhra Pradesh address, admin@poelys.com, Grievance Officer |
 | Online checkout | Removes the manual step | Code done (Razorpay, [billing API](api/billing.md)); owner adds keys, plans and the webhook |
 | Encryption wording: "encrypted, with a sealed server copy of each key", never "zero-knowledge" | Honesty; Enterprise buyers check | Done (README, PRD, landing, in-app docs) |
 

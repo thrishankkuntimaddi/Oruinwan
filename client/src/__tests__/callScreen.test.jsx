@@ -43,6 +43,18 @@ describe('one call per person', () => {
         expect(whereText({ dmId: 'd1' })).toBe('in a direct message call');
     });
 
+    it('starting a new huddle asks first, naming where it starts', () => {
+        expect(conflictText({ kind: 'start', current: { channelName: 'design' } })).toMatchObject({
+            title: 'Start a huddle?', yes: 'Start', no: 'Cancel',
+            body: 'Start a huddle in # design? Members of the channel will see it and can join.',
+        });
+        expect(conflictText({ kind: 'start', current: { channelName: 'design', video: true } }).title).toBe('Start a video huddle?');
+        expect(conflictText({ kind: 'start', current: { dmId: 'd1', title: 'Call with Bob' } })).toMatchObject({
+            title: 'Start a call?', yes: 'Call', body: 'Bob will be rung and can join right away.',
+        });
+        expect(conflictText({ kind: 'start', current: {} }).body).toContain('for the workspace');
+    });
+
     it('the dialog answers yes or no', () => {
         const onAnswer = vi.fn();
         render(<ConflictDialog conflict={{ kind: 'switch', current: { channelName: 'design' } }} onAnswer={onAnswer} />);

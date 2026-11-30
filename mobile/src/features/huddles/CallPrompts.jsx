@@ -1,4 +1,4 @@
-// The questions a call asks: "You're in another call · Switch?", "Move the call here?", why the
+// The questions a call asks: "Start a huddle?", "You're in another call · Switch?", "Move the call here?", why the
 // microphone or camera is needed, and the "In a call on Pixel 8 · Move here" pill shown while my
 // call runs on another of my devices.
 import { useState } from 'react';
@@ -19,7 +19,7 @@ export function SwitchPrompt() {
     try {
       await confirmPrompt();
     } catch (err) {
-      toast(err.message || 'Could not join the call', 'danger');
+      toast(err.message || (prompt?.kind === 'start' ? 'Could not start the call' : 'Could not join the call'), 'danger');
     } finally {
       setBusy(false);
     }
@@ -31,7 +31,7 @@ export function SwitchPrompt() {
       title={prompt?.title || ''}
       body={prompt?.body}
       confirmLabel={prompt?.confirmLabel || 'Switch'}
-      cancelLabel="Stay"
+      cancelLabel={prompt?.cancelLabel || 'Stay'}
       busy={busy}
       onConfirm={confirm}
     />

@@ -52,6 +52,7 @@ test('a web call rings the phone browser, which answers and connects', async ({ 
   await openDm(web.page, 'sandeep');
   await waitForComposerReady(web.page);
   await web.page.locator('button[title="Start Voice Call"], button[title="Start huddle"]').first().click();
+  await web.page.getByTestId('call-conflict-yes').click(); // "Start a huddle?"
   await expect(web.page.getByTestId('call-screen')).toBeVisible();
 
   // The phone browser shows the incoming-call screen (with the browser's ringtone) and answers.

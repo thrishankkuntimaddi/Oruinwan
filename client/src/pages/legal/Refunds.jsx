@@ -2,11 +2,12 @@ import React from 'react';
 import { CalendarDays, CreditCard, Mail, RotateCcw, Undo2, Users, XCircle } from 'lucide-react';
 import PublicPageShell from '../../components/layout/PublicPageShell';
 import { PageHero, DocLayout } from '../../components/public/PublicKit';
+import LEGAL from '../../shared/legal';
 
 // Cancellation & refund policy for Pro (paid through Razorpay: server/src/features/billing).
 // Razorpay checks this page when activating the account; keep it in step with docs/BUSINESS_MODEL.md.
 
-const SUPPORT = 'admin@poelys.com';
+const SUPPORT = LEGAL.email;
 const List = ({ items }) => <ul>{items.map((t) => <li key={t}>{t}</li>)}</ul>;
 
 const SECTIONS = [
@@ -16,9 +17,10 @@ const SECTIONS = [
         title: 'What you pay for',
         content: (
             <>
-                <p>Oruinwan Free costs nothing. Oruinwan Pro is a subscription for a workspace, billed per member,
-                    monthly or yearly, in US dollars or Indian rupees. Payments are processed by Razorpay (cards, UPI and net banking).</p>
-                <p>Pro is a digital service: it is switched on for the workspace as soon as the payment goes through. Nothing is shipped.</p>
+                <p>Oruinwan is offered by {LEGAL.operatorLine}. Oruinwan Free costs nothing. Oruinwan Pro is a subscription for a workspace, billed per member,
+                    monthly (US$6 or ₹499) or yearly (US$5 or ₹399 a month). Payments are processed by Razorpay (cards, UPI and net banking).</p>
+                <p><strong>Delivery:</strong> Pro is a digital service. It is switched on for the workspace as soon as the payment goes through, usually within a minute.
+                    Nothing is shipped. If Pro hasn’t switched on within an hour of paying, write to us.</p>
             </>
         ),
     },
@@ -79,6 +81,8 @@ const SECTIONS = [
         title: 'Contact',
         content: (
             <div className="orw-contact-card">
+                <strong>Business:</strong> {LEGAL.operatorLine}<br />
+                <strong>Address:</strong> {LEGAL.addressLine}<br />
                 <strong>Email:</strong> <a href={`mailto:${SUPPORT}`}>{SUPPORT}</a><br />
                 <strong>Response time:</strong> Within 2 business days
             </div>
@@ -95,7 +99,7 @@ export default function Refunds() {
                 icon={Undo2}
                 title={<>Cancel any time. <span className="orw-gloss-text">No surprises.</span></>}
                 lead={<>How cancelling Oruinwan Pro works, and when we refund. Questions: <a className="orw-link" style={{ fontSize: 'inherit' }} href={`mailto:${SUPPORT}`}>{SUPPORT}</a>.</>}
-                meta={<span><CalendarDays size={14} aria-hidden="true" /> Last updated: November 5, 2026</span>}
+                meta={<span><CalendarDays size={14} aria-hidden="true" /> Last updated: {LEGAL.updated}</span>}
             />
             <DocLayout numbered sections={SECTIONS} tocLabel="Contents" />
         </PublicPageShell>

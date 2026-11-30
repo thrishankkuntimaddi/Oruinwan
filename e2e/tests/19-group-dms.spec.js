@@ -102,6 +102,7 @@ test.describe('group DMs', () => {
 
   test('a group call: others in the group can join', async () => {
     await alice.locator('button[title="Start Voice Call"]').first().click();
+    await alice.getByTestId('call-conflict-yes').click(); // "Start a huddle?"
     await expect(alice.getByTestId('call-screen')).toBeVisible();
     const banner = bob.getByTestId('huddle-announcement');
     await expect(banner).toBeVisible({ timeout: 20_000 });

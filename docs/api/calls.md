@@ -9,6 +9,13 @@ Recordings, transcripts and summaries are in [meetings.md](meetings.md).
 
 ## Rules
 
+- **Ask before starting.** Starting a *new* huddle (a channel or DM call button, `/huddle` `/call`
+  `/video`, Huddles → Start, the Android widget) first asks *Start a huddle?* / *Start a call?* with
+  Start (or Call) and Cancel, because a new huddle rings or notifies other people. Nothing is sent to
+  the server until the person confirms. Joining a huddle that is already live, answering a ring, and
+  starting a scheduled meeting's call (its page's Start button) don't ask. Web: `HuddleContext`
+  `startAndSelect` → `conflict.kind === 'start'`, wording in `call/CallDialogs.jsx`; phone:
+  `huddle.js` `askToStart` → `state.prompt` (`callLogic.startPrompt`), shown by `CallPrompts.jsx`.
 - **One call per person.** Someone in a call (on any of their devices) is asked before they start or
   join another one, and can "switch" (leave the old call, join the new one).
 - **Moving a call between your devices.** Joining the call you are already in, from a different

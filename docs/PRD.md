@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Product | Oruinwan, a team workspace: chat, huddles, tasks, notes, knowledge and AI in one place |
-| Version described | 3.3.x (October 2026) |
+| Version described | 3.12.x (November 2026) |
 | Platforms | Web (oruinwan.poelys.com), desktop (Windows, macOS, Linux), Android, iPhone, phone browsers (`/m/`) |
-| Owner | Product owner (repository owner) |
+| Owner | Poelys (sole proprietorship of Thrishank Kuntimaddi), India; contact admin@poelys.com |
 | Related | [HLD](HLD.md) · [LLD](LLD.md) · [Onboarding kit](ONBOARDING.md) · [Product map](PRODUCT_MAP.md) · [Conversation rules](CONVERSATIONS.md) |
 
 ---
@@ -112,6 +112,8 @@ conversations are in [CONVERSATIONS.md](CONVERSATIONS.md).
 - Meeting notes and recaps (transcript and AI summary when enabled).
 - R-CALL-1: A call reaches a person on all their devices; answering on one stops ringing on the
   others.
+- R-CALL-2: Starting a new huddle asks *Start a huddle?* (Start / Cancel) before anyone is rung or
+  notified; joining a live huddle, answering a ring and starting a scheduled meeting don't ask.
 
 ### 4.5 Tasks
 - Personal and workspace tasks: assignees, watchers, due dates, priority, status, labels, sub-tasks,
@@ -167,8 +169,9 @@ prices and the sales process: [Business model](BUSINESS_MODEL.md).
 
 - **Free** ($0): workspaces per person, people per workspace, channels, active tasks, notes per
   template, AI requests per person and per workspace per day, devices and call size are limited.
-- **Pro** ($5 per member a month yearly, $6 monthly): higher limits for everyone in the workspace;
-  switched on by the team after payment (no online checkout yet).
+- **Pro** ($5 per member a month yearly, $6 monthly; ₹399 / ₹499 in India): higher limits for
+  everyone in the workspace; paid online through Razorpay and switched on by its webhook (email sale
+  as a fallback). Not sold in the Google Play or iPhone builds.
 - **Enterprise** (custom): set up by the Oruinwan team on the customer's servers or cloud, or a
   dedicated instance; no limits, single sign-on, company console, priority support.
 
@@ -188,6 +191,8 @@ addition and says how to upgrade; nothing existing is deleted or hidden. Publish
 | Accessibility | Keyboard reachable, labelled controls, reduced-motion respected, light and dark themes. |
 | Compatibility | Android 7+ (minSdk 24, target 36), current iOS, current Chrome/Edge/Firefox/Safari, Windows 10+, macOS 12+, Ubuntu LTS. |
 | Store compliance | In-app and web account deletion, privacy policy with service providers, Google Play build without self-update. |
+| Legal | Terms, Privacy Policy, Cancellation & Refund Policy and Contact page name the operator (Poelys), its address, Indian law and a Grievance Officer, from one file (`client/src/shared/legal.js`). |
+| Design | Every screen works in both designs, Liquid Glass (default) and Unslop, light and dark. |
 
 ## 7. Success measures
 
@@ -209,6 +214,7 @@ addition and says how to upgrade; nothing existing is deleted or hidden. Publish
 
 - Message text in phone notifications (needs on-device decryption in native code).
 - iPhone App Store publication.
-- Pro and Enterprise plans and billing.
+- Razorpay go-live: keys, plans and webhook on the server, then account activation (the legal pages
+  it checks are done).
 - Rewriting the public repository's history to remove an old prototype `.env` (its credentials must
   be rotated regardless).

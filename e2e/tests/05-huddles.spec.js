@@ -30,6 +30,7 @@ test('a DM voice huddle: start, join from the other side, connect, leave', async
 
   // Alice starts the call.
   await alice.locator('button[title="Start Voice Call"], button[title="Start huddle"]').first().click();
+  await alice.getByTestId('call-conflict-yes').click(); // "Start a huddle?"
   const aliceCall = alice.getByTestId('call-screen');
   await expect(aliceCall).toBeVisible();
 
@@ -73,6 +74,7 @@ test('a call moves from one of my devices to another', async ({ browser }) => {
   await Promise.all([waitForComposerReady(laptop), waitForComposerReady(bob)]);
 
   await laptop.locator('button[title="Start Voice Call"], button[title="Start huddle"]').first().click();
+  await laptop.getByTestId('call-conflict-yes').click(); // "Start a huddle?"
   await expect(laptop.getByTestId('call-screen')).toBeVisible();
   await bob.getByTestId('incoming-call-accept').click();
   await expect(bob.getByTestId('call-screen')).toContainText('2 participants');
@@ -110,6 +112,7 @@ test('a DM video call shows both cameras', async ({ browser }) => {
   await Promise.all([waitForComposerReady(alice), waitForComposerReady(bob)]);
 
   await alice.locator('button[title="Start Video Call"]').click();
+  await alice.getByTestId('call-conflict-yes').click(); // "Start a huddle?"
   const aliceCall = alice.getByTestId('call-screen');
   // Starting a camera can take a while on a busy test machine.
   await expect(aliceCall.getByTestId('video-tile-local').locator('video')).toBeVisible({ timeout: 30_000 });

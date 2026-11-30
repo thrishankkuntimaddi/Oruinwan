@@ -4,22 +4,25 @@ import PublicPageShell from '../../components/layout/PublicPageShell';
 import { PageHero, Block, Grid, Callout } from '../../components/public/PublicKit';
 import BrandMark from '../../shared/components/ui/BrandMark';
 import BRAND from '../../shared/brand';
+import LEGAL from '../../shared/legal';
 
+// The logo's bronze and the Liquid Glass tokens (platform/theme/liquid-glass.css,
+// client/src/styles/liquid-glass-app.css). Keep in step when those change.
 const COLORS = [
-    { name: 'Obsidian', role: 'Page background', hex: '#08080a' },
-    { name: 'Slab', role: 'Surfaces & panels', hex: '#101013' },
-    { name: 'Amber', role: 'Accent', hex: '#c8a274' },
-    { name: 'Amber Light', role: 'Accent highlight', hex: '#ecd6b0' },
-    { name: 'Paper', role: 'Primary text', hex: '#efefef' },
-    { name: 'Ash', role: 'Secondary text', hex: '#a6a6ad' },
+    { name: 'Bronze', role: 'Logo and accent (light)', hex: '#8a5a24' },
+    { name: 'Bronze Light', role: 'Logo and accent (dark)', hex: '#d6a86c' },
+    { name: 'Graphite Ink', role: 'Primary controls (light)', hex: '#4a4234' },
+    { name: 'Wall', role: 'Page background (light)', hex: '#EEF0F6' },
+    { name: 'Night Wall', role: 'Page background (dark)', hex: '#06070B' },
+    { name: 'Ink', role: 'Primary text (light)', hex: '#0A0A0C' },
 ];
 
 const TYPE_SCALE = [
-    { label: 'Display', style: { fontSize: 'clamp(28px, 4vw, 40px)', fontWeight: 750, letterSpacing: '-0.04em' }, sample: 'Workspace OS' },
-    { label: 'Heading 1', style: { fontSize: 'clamp(22px, 3vw, 28px)', fontWeight: 700, letterSpacing: '-0.03em' }, sample: 'One workspace. Every conversation.' },
-    { label: 'Heading 2', style: { fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }, sample: 'Built for teams that move fast.' },
+    { label: 'Display', style: { fontSize: 'clamp(28px, 4vw, 40px)', fontWeight: 700, letterSpacing: '-0.03em' }, sample: 'One workspace.' },
+    { label: 'Heading 1', style: { fontSize: 'clamp(22px, 3vw, 28px)', fontWeight: 700, letterSpacing: '-0.02em' }, sample: 'Every conversation in one place.' },
+    { label: 'Heading 2', style: { fontSize: 20, fontWeight: 600, letterSpacing: '-0.01em' }, sample: 'Chat, huddles, tasks and AI.' },
     { label: 'Body', style: { fontSize: 14, lineHeight: 1.8, color: 'var(--o-text-2)' }, sample: `${BRAND.name} keeps conversations, tasks and AI in one place so your team never loses context between tools.` },
-    { label: 'Caption', style: { fontSize: 11.5, letterSpacing: '0.04em', color: 'var(--o-text-3)' }, sample: `v1.0 · Workspace OS · © 2026 ${BRAND.company}` },
+    { label: 'Caption', style: { fontSize: 11.5, letterSpacing: '0.04em', color: 'var(--o-text-3)' }, sample: `${BRAND.name} · © ${BRAND.year} ${BRAND.company}` },
 ];
 
 const USAGE_RULES = [
@@ -31,12 +34,12 @@ const USAGE_RULES = [
 ];
 
 const LOGO_TILES = [
-    { id: 'dark', bg: '#08080a', fg: '#efefef', note: 'Dark background (preferred)', wordmark: true },
-    { id: 'light', bg: '#efefef', fg: '#08080a', note: 'Light backgrounds', wordmark: true },
-    { id: 'mark', bg: '#101013', fg: '#a6a6ad', note: 'Mark only (app icons, favicons)', wordmark: false },
+    { id: 'light', bg: '#EEF0F6', fg: '#0A0A0C', note: 'Light backgrounds (preferred)', wordmark: true },
+    { id: 'dark', bg: '#06070B', fg: '#F5F5F7', note: 'Dark backgrounds', wordmark: true },
+    { id: 'mark', bg: '#ffffff', fg: '#4a4234', note: 'Mark only (app icons, favicons)', wordmark: false },
 ];
 
-const PRESS_ASSETS = ['Full logo pack (PNG + SVG)', 'Brand guidelines PDF', 'Press kit ZIP'];
+const PRESS_ASSETS = ['Full logo pack (PNG + SVG)', 'Press kit ZIP'];
 
 function Swatch({ color }) {
     const [state, setState] = useState('idle');
@@ -107,13 +110,13 @@ export default function Brand() {
                 </div>
             </Block>
 
-            <Block eyebrow="Colour palette" title="Monolith Gloss." lead="Near-black slabs, warm amber light. Click a value to copy it." slab>
+            <Block eyebrow="Colour palette" title="Glass and bronze." lead="Colourless glass over a soft wall, with the logo’s bronze as the only warm note. Click a value to copy it." slab>
                 <Grid min={160}>
                     {COLORS.map(c => <Swatch key={c.hex} color={c} />)}
                 </Grid>
             </Block>
 
-            <Block eyebrow="Typography" title="Inter, set tight.">
+            <Block eyebrow="Typography" title="The system font, set tight.">
                 <ul className="orw-rows" data-reveal>
                     {TYPE_SCALE.map(t => (
                         <li key={t.label} className="orw-row" style={{ gridTemplateColumns: 'minmax(0, 1fr)', gap: 8 }}>
@@ -123,7 +126,8 @@ export default function Brand() {
                     ))}
                 </ul>
                 <p className="orw-hint" style={{ marginTop: 16, fontSize: 13 }}>
-                    Primary typeface: <span className="orw-code">Inter</span> · Monospace: <span className="orw-code">JetBrains Mono</span>
+                    Primary typeface: the device’s system font (<span className="orw-code">SF Pro</span> on Apple, <span className="orw-code">Segoe UI</span> on Windows, <span className="orw-code">Roboto</span> on Android), falling back to <span className="orw-code">Inter</span>.
+                    The Unslop design uses <span className="orw-code">IBM Plex Sans</span> and <span className="orw-code">IBM Plex Mono</span>.
                 </p>
             </Block>
 
@@ -140,7 +144,7 @@ export default function Brand() {
                     ))}
                 </div>
                 <p className="orw-lead" style={{ fontSize: 14 }}>
-                    For press inquiries, email <a href="mailto:admin@poelys.com" style={{ color: 'var(--o-accent-hi)' }}>admin@poelys.com</a>.
+                    For press inquiries, email <a href={`mailto:${LEGAL.email}`} style={{ color: 'var(--o-accent-hi)' }}>{LEGAL.email}</a>.
                 </p>
             </Block>
         </PublicPageShell>

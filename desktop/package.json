@@ -6,7 +6,7 @@
   "desktopName": "oruinwan.desktop",
   "private": true,
   "homepage": "https://github.com/thrishankkuntimaddi/Oruinwan",
-  "author": "Oruinwan Inc.",
+  "author": "Poelys",
   "license": "MIT",
   "scripts": {
     "start": "cross-env ELECTRON_IS_DEV=1 electron .",
@@ -36,7 +36,7 @@
       }
     ],
     "productName": "Oruinwan",
-    "copyright": "Copyright © 2026 Oruinwan Inc.",
+    "copyright": "Copyright © 2025-2026 Poelys",
     "directories": {
       "output": "dist",
       "buildResources": "assets"
@@ -94,7 +94,7 @@
       "icon": "assets/icon.png",
       "category": "Network",
       "executableName": "oruinwan",
-      "maintainer": "Oruinwan Inc. <admin@poelys.com>",
+      "maintainer": "Poelys <admin@poelys.com>",
       "target": [
         "AppImage",
         "deb"

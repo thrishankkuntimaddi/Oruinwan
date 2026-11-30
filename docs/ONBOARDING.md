@@ -72,7 +72,8 @@ On a Mac without Docker Desktop: `colima start` first.
   The body explains what changed for people.
 - **One rule, one place:** reuse the shared helpers (access, send rules, people matching) instead of
   copying logic.
-- **UI:** light theme by default; ivory / sand / gold palette (60:30:10); no off-theme pages; plain
+- **UI:** light theme by default; two designs, Liquid Glass (default) and Unslop (Settings →
+  Appearance → Design), and every screen must work in both, light and dark; no off-theme pages; plain
   English labels; respect reduced motion.
 - **Tests with every change:** unit tests next to the code; an end-to-end test for user-visible
   flows.

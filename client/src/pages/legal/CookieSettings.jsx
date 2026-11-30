@@ -1,116 +1,99 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Cookie } from 'lucide-react';
 import PublicPageShell from '../../components/layout/PublicPageShell';
-import { PageHero, Block } from '../../components/public/PublicKit';
+import { PageHero, Block, Callout } from '../../components/public/PublicKit';
 import BRAND from '../../shared/brand';
 
-// Stored user data: keep this key and the { analytics, preferences } shape.
-const STORAGE_KEY = 'oruinwan_cookie_prefs';
-const DEFAULT_PREFS = { analytics: true, preferences: true };
+// What the website stores in the browser, and a way to clear the optional part.
+// The website runs no analytics or advertising trackers; keep this list in step with
+// server/utils/cookieHelper.js, devices.service.js (oruinwan_did), sso.routes.js and the
+// localStorage keys the client writes. Phone analytics are switched in the app, not here.
 
-const COOKIE_TYPES = [
-    {
-        id: 'essential',
-        title: 'Essential Cookies',
-        desc: 'Required for the platform to function. These cannot be disabled. They handle authentication, session management, and core security features.',
-        examples: ['Session token', 'CSRF protection', 'Auth state persistence'],
-        required: true,
-    },
-    {
-        id: 'analytics',
-        title: 'Analytics Cookies',
-        desc: `Help us understand how users interact with ${BRAND.name} so we can improve the product. All data is anonymized and aggregated.`,
-        examples: ['Page view counts', 'Feature usage heatmaps', 'Error frequency tracking'],
-        required: false,
-    },
-    {
-        id: 'preferences',
-        title: 'Preference Cookies',
-        desc: 'Remember your UI preferences across sessions — like sidebar state, notification settings, and display density.',
-        examples: ['Sidebar collapsed state', 'Notification preferences', 'Last visited workspace'],
-        required: false,
-    },
+const ESSENTIAL = [
+    { name: 'jwt', what: 'Keeps you signed in. httpOnly, so page scripts can’t read it. Removed when you sign out.' },
+    { name: 'oruinwan_did', what: 'Identifies this browser as one of your devices, for Settings → Devices and call hand-over.' },
+    { name: 'sso_state_*, sso_app_*, sso_device_*', what: 'Short-lived, only during Google or single sign-on. Protect the sign-in from forgery.' },
+    { name: 'oru_web', what: 'Remembers that you chose the full website instead of the phone layout.' },
 ];
 
-function loadPrefs() {
+const PREFERENCES = [
+    'Theme, design (Glass or Unslop) and colour choices',
+    'The last workspace you opened, sidebar and panel layout',
+    'Drafts you haven’t sent yet, recent searches and dismissed tips',
+    'Encryption keys for your conversations on this device (IndexedDB)',
+];
+
+// Local storage that isn't needed to stay signed in or decrypt messages.
+const CLEARABLE = /^(oruinwan\.look|lastWorkspaceId|currentWorkspace|oruinwan_cookie_prefs|chttrix_cookie_prefs|oru\.tasks\.wide)$|recent_searches|draft|tour|dismiss|sidebar/i;
+
+function clearPreferences() {
+    let n = 0;
     try {
-        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (raw && typeof raw === 'object') {
-            return {
-                analytics: typeof raw.analytics === 'boolean' ? raw.analytics : DEFAULT_PREFS.analytics,
-                preferences: typeof raw.preferences === 'boolean' ? raw.preferences : DEFAULT_PREFS.preferences,
-            };
+        for (const key of Object.keys(localStorage)) {
+            if (CLEARABLE.test(key)) { localStorage.removeItem(key); n += 1; }
         }
-    } catch { /* storage blocked or malformed: fall back to defaults */ }
-    return DEFAULT_PREFS;
+    } catch { /* storage blocked: nothing to clear */ }
+    return n;
 }
 
 export default function CookieSettings() {
-    const [prefs, setPrefs] = useState(loadPrefs);
-    const [saved, setSaved] = useState(false);
-    const timer = useRef(null);
-
-    useEffect(() => () => clearTimeout(timer.current), []);
-
-    const toggle = (id) => {
-        setPrefs(p => ({ ...p, [id]: !p[id] }));
-        setSaved(false);
-    };
-
-    const persist = (next) => {
-        setPrefs(next);
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-        } catch { /* storage unavailable: preferences apply for this visit only */ }
-        setSaved(true);
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => setSaved(false), 3000);
-    };
+    const [cleared, setCleared] = useState(null);
 
     return (
         <PublicPageShell title="Cookie Settings">
             <PageHero
                 crumb="Cookie settings"
-                eyebrow="Cookie Settings"
+                eyebrow="Cookies"
                 icon={Cookie}
-                title={<>Manage your <span className="orw-gloss-text">cookie preferences.</span></>}
-                lead={`We use cookies to keep you signed in and to understand how you use ${BRAND.name}. You’re in control of everything except essential, security-required cookies.`}
+                title={<>Only what’s <span className="orw-gloss-text">needed.</span></>}
+                lead={`${BRAND.name}’s website uses no analytics, advertising or tracking cookies. It stores only what it needs to keep you signed in and remember your settings.`}
             />
 
-            <Block eyebrow="Categories" title="Choose what we store.">
-                <div className="orw-rows" data-reveal style={{ maxWidth: 860 }}>
-                    {COOKIE_TYPES.map(c => {
-                        const isOn = c.required || prefs[c.id];
-                        return (
-                            <div key={c.id} className="orw-row">
-                                <div>
-                                    <h3 id={`cookie-${c.id}-title`}>{c.title}</h3>
-                                    <p id={`cookie-${c.id}-desc`}>{c.desc}</p>
-                                    <div className="orw-row__meta">
-                                        {c.required && <span className="orw-tag orw-tag--good">Always active</span>}
-                                        {c.examples.map(e => <span key={e} className="orw-tag">{e}</span>)}
-                                    </div>
-                                </div>
-                                <button type="button" role="switch" className="orw-switch"
-                                    aria-checked={isOn} aria-labelledby={`cookie-${c.id}-title`} aria-describedby={`cookie-${c.id}-desc`}
-                                    disabled={c.required} onClick={() => !c.required && toggle(c.id)} />
+            <Block eyebrow="Essential" title="Cookies that keep you signed in.">
+                <ul className="orw-rows" data-reveal style={{ maxWidth: 860 }}>
+                    {ESSENTIAL.map((c) => (
+                        <li key={c.name} className="orw-row">
+                            <div>
+                                <h3><span className="orw-code">{c.name}</span></h3>
+                                <p>{c.what}</p>
                             </div>
-                        );
-                    })}
-                </div>
+                            <span className="orw-tag orw-tag--good">Always on</span>
+                        </li>
+                    ))}
+                </ul>
+                <p className="orw-hint" style={{ marginTop: 16, maxWidth: 640 }}>
+                    These are set by {BRAND.name} itself, never by another company, and can’t be turned off without signing out. Your browser’s settings can block them, but then sign-in won’t work.
+                </p>
+            </Block>
 
-                <div data-reveal style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginTop: 32 }}>
-                    <button type="button" className="orw-btn orw-btn--primary" onClick={() => persist(prefs)}>Save preferences</button>
-                    <button type="button" className="orw-btn orw-btn--ghost" onClick={() => persist({ analytics: true, preferences: true })}>Accept all</button>
-                    <button type="button" className="orw-btn orw-btn--ghost" onClick={() => persist({ analytics: false, preferences: false })}>Reject non-essential</button>
-                    <span role="status" aria-live="polite" className="orw-status orw-status--ok" style={{ visibility: saved ? 'visible' : 'hidden' }}>
-                        {saved ? 'Saved successfully' : ''}
+            <Block eyebrow="On this device" title="Settings stored in your browser." slab>
+                <div className="orw-prose" data-reveal style={{ maxWidth: 720 }}>
+                    <p>{BRAND.name} also keeps some things in your browser’s local storage, so the app opens the way you left it. They never leave this device.</p>
+                    <ul>{PREFERENCES.map((p) => <li key={p}>{p}</li>)}</ul>
+                </div>
+                <div data-reveal style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginTop: 24 }}>
+                    <button type="button" className="orw-btn orw-btn--ghost" onClick={() => setCleared(clearPreferences())}>
+                        Clear saved preferences
+                    </button>
+                    <span role="status" aria-live="polite" className="orw-status orw-status--ok" style={{ visibility: cleared === null ? 'hidden' : 'visible' }}>
+                        {cleared === null ? '' : cleared ? 'Preferences cleared on this device' : 'Nothing to clear'}
                     </span>
                 </div>
+                <p className="orw-hint" style={{ marginTop: 16, maxWidth: 640 }}>
+                    This keeps you signed in and keeps your encryption keys. To remove everything, sign out and clear this site’s data in your browser.
+                </p>
+            </Block>
 
-                <p className="orw-hint" style={{ marginTop: 28, maxWidth: 640 }}>
-                    For more details on how we use cookies and process your data, see our <Link className="orw-link" to="/privacy">Privacy Policy</Link>. Cookie preferences are stored locally and will be remembered across sessions on this device.
+            <Block eyebrow="Phone apps" title="Analytics in the Android and iPhone apps.">
+                <div data-reveal style={{ maxWidth: 760 }}>
+                    <Callout>
+                        The phone apps send anonymous usage events (app opened, screen viewed) to Google Firebase Analytics, never message content.
+                        Turn this off in the app under <strong>Settings → Privacy</strong>.
+                    </Callout>
+                </div>
+                <p className="orw-hint" style={{ marginTop: 16, maxWidth: 640 }}>
+                    More in our <Link className="orw-link" to="/privacy">Privacy Policy</Link>.
                 </p>
             </Block>
         </PublicPageShell>

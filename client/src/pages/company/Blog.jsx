@@ -1,46 +1,54 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Sparkles, Shield, Users, Clock, ArrowRight } from 'lucide-react';
+import { BookOpen, Sparkles, Shield, Palette, Smartphone, CreditCard, Smile, ArrowRight, Github } from 'lucide-react';
 import PublicPageShell from '../../components/layout/PublicPageShell';
 import { PageHero, Block, Grid, Card, CTABand } from '../../components/public/PublicKit';
 import BRAND from '../../shared/brand';
 import AppLink from '../landing/AppLink';
+import { REPO_URL } from '../landing/data';
+
+// Real release notes, newest first. Add an entry with each release that changes what people
+// see; keep dates and versions matching the GitHub release. No made-up posts or authors.
 
 const POSTS = [
     {
-        id: 1, tag: 'Product', color: '#c8a274', icon: Sparkles,
-        title: `Introducing ${BRAND.ai}: your workspace-aware teammate`,
-        excerpt: `We’re opening up the beta of ${BRAND.ai}, the assistant that understands the context of your workspace, not just the message you sent.`,
-        author: `${BRAND.name} Team`, date: 'Apr 1, 2026', readTime: '4 min',
+        id: 'v3-12', tag: 'Design', color: '#c8a274', icon: Palette, version: '3.12', date: 'Nov 21, 2026',
+        title: 'A second design: Unslop',
+        excerpt: 'Settings → Appearance → Design now offers Unslop next to Glass: warm graphite, bronze accents and IBM Plex type, on every device. Glass stays the default, and you can now turn its background colour off.',
     },
     {
-        id: 2, tag: 'Security', color: '#5cc995', icon: Shield,
-        title: 'How we encrypt messages in a real-time workspace',
-        excerpt: 'Per-conversation AES-GCM keys on your device, wrapped for each member: how we encrypt channels and DMs without slowing the conversation down.',
-        author: 'Security Team', date: 'Mar 22, 2026', readTime: '7 min',
+        id: 'v3-11', tag: 'Product', color: '#8ea6ff', icon: Smartphone, version: '3.11', date: 'Nov 14, 2026',
+        title: 'Android home-screen widgets',
+        excerpt: 'Four widgets for Android: recent chats, your tasks, live huddles, and quick actions that open straight to a new message, task, note or huddle.',
     },
     {
-        id: 3, tag: 'Engineering', color: '#8ea6ff', icon: BookOpen,
-        title: `The real-time architecture powering ${BRAND.name} channels`,
-        excerpt: 'Inside the WebSocket infrastructure behind live messaging, including how we implemented presence, typing indicators and read receipts.',
-        author: 'Platform Team', date: 'Mar 10, 2026', readTime: '10 min',
+        id: 'v3-10', tag: 'Design', color: '#b59cff', icon: Palette, version: '3.10', date: 'Nov 14, 2026',
+        title: 'Liquid Glass, everywhere',
+        excerpt: 'A new look for the phone, tablet, desktop and website: frosted glass panes over a soft colour field, and on tablets a floating dock over side-by-side panes.',
     },
     {
-        id: 4, tag: 'Company', color: '#b59cff', icon: Users,
-        title: `Why we built ${BRAND.name} instead of integrating with existing tools`,
-        excerpt: 'The honest answer to the question we hear most: “Why not just build a Slack integration?” It has everything to do with context loss.',
-        author: 'Leadership Team', date: 'Feb 28, 2026', readTime: '5 min',
+        id: 'v3-9', tag: 'Security', color: '#5cc995', icon: Shield, version: '3.9', date: 'Nov 12, 2026',
+        title: 'Private chats and a tighter product',
+        excerpt: 'Private chats: one-to-one messages that only the two people’s devices can read, with safety numbers to check. We also limited how much Oruinwan AI can spend each day and hid unfinished areas behind switches.',
+    },
+    {
+        id: 'v3-7', tag: 'Product', color: '#f29bb8', icon: CreditCard, version: '3.7', date: 'Nov 5, 2026',
+        title: 'Oruinwan Pro, paid online',
+        excerpt: 'Workspace owners can upgrade to Pro on the website with cards, UPI or net banking through Razorpay. One price per member, monthly or yearly, and cancelling is one click.',
+    },
+    {
+        id: 'v3-5', tag: 'Product', color: '#c8a274', icon: Smile, version: '3.5', date: 'Nov 3, 2026',
+        title: 'Stickers and GIFs',
+        excerpt: 'Search GIFs, send stickers, and build your own sticker library, on web, desktop and phone. Later updates added cut-outs and AI-made stickers.',
+    },
+    {
+        id: 'v3-1', tag: 'Product', color: '#8ea6ff', icon: Sparkles, version: '3.1', date: 'Oct 25, 2026',
+        title: 'A refreshed phone app',
+        excerpt: 'New conversation screens, a workspace drawer, slash commands and a quick AI window on the phone, and phones visiting the website get the same interface.',
     },
 ];
 
-const TAGS = ['All', 'Product', 'Engineering', 'Security', 'Company'];
-
-const PostMeta = ({ post }) => (
-    <>
-        <span className="orw-tag">{post.tag}</span>
-        <span className="orw-tag orw-tag--accent">Coming soon</span>
-    </>
-);
+const TAGS = ['All', 'Product', 'Design', 'Security'];
 
 export default function Blog() {
     const [active, setActive] = useState('All');
@@ -54,8 +62,13 @@ export default function Blog() {
                 crumb="Blog"
                 eyebrow={`${BRAND.name} Blog`}
                 icon={BookOpen}
-                title={<>Ideas, updates <span className="orw-gloss-text">&amp; engineering.</span></>}
-                lead="Product announcements, behind-the-scenes engineering, and thoughts on the future of work."
+                title={<>What’s new <span className="orw-gloss-text">in {BRAND.name}.</span></>}
+                lead="Release notes for the bigger updates. Every release, with its full list of changes, is on GitHub."
+                actions={
+                    <a href={`${REPO_URL}/releases`} target="_blank" rel="noopener noreferrer" className="orw-btn orw-btn--ghost">
+                        <Github size={16} aria-hidden="true" /> All releases
+                    </a>
+                }
             />
 
             <Block>
@@ -78,16 +91,13 @@ export default function Blog() {
                         </span>
                         <div style={{ flex: '1 1 280px', minWidth: 0 }}>
                             <div className="orw-row__meta" style={{ marginTop: 0, alignItems: 'center' }}>
-                                <span className="orw-tag orw-tag--accent">Featured</span>
-                                <PostMeta post={featured} />
+                                <span className="orw-tag orw-tag--accent">Latest</span>
+                                <span className="orw-tag">{featured.tag}</span>
+                                <span className="orw-tag">Version {featured.version}</span>
                             </div>
                             <h2 className="orw-h2" style={{ fontSize: 'clamp(24px, 3vw, 34px)', marginTop: 18 }}>{featured.title}</h2>
                             <p className="orw-lead" style={{ maxWidth: 680 }}>{featured.excerpt}</p>
-                            <p className="orw-hint" style={{ marginTop: 20, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 14px' }}>
-                                <span>{featured.author}</span>
-                                <span>{featured.date}</span>
-                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Clock size={12} aria-hidden="true" />{featured.readTime} read</span>
-                            </p>
+                            <p className="orw-hint" style={{ marginTop: 20 }}>{featured.date}</p>
                         </div>
                     </article>
                 )}
@@ -96,9 +106,9 @@ export default function Blog() {
                     <Grid min={300}>
                         {rest.map(post => (
                             <Card key={post.id} icon={post.icon} color={post.color} title={post.title}
-                                foot={<><span>{post.author} · {post.date}</span><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Clock size={12} aria-hidden="true" />{post.readTime}</span></>}>
+                                foot={<><span>{post.date}</span><span>Version {post.version}</span></>}>
                                 <div className="orw-row__meta" style={{ order: -1, marginTop: 0, marginBottom: 14 }}>
-                                    <PostMeta post={post} />
+                                    <span className="orw-tag">{post.tag}</span>
                                 </div>
                                 <p>{post.excerpt}</p>
                             </Card>
@@ -112,9 +122,9 @@ export default function Blog() {
             </Block>
 
             <CTABand
-                eyebrow="Stay in the loop"
-                title="Full articles are on the way."
-                lead={`In the meantime, explore what ${BRAND.name} can do, or try it with your team.`}
+                eyebrow="Try it"
+                title="See it for yourself."
+                lead={`${BRAND.name} is free for teams. Every update reaches the apps on their own.`}
                 actions={
                     <>
                         <AppLink to="/login?mode=signup" className="orw-btn orw-btn--primary orw-btn--lg">

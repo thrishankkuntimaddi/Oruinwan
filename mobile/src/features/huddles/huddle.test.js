@@ -69,6 +69,7 @@ describe('huddles on the phone', () => {
 
   it('starting where a huddle already runs joins that one', async () => {
     await huddle.startHuddle({ dmId: 'd1' }, 'Call');
+    await huddle.confirmPrompt();
     const start = sent.find((s) => s.event === 'huddle:start');
     expect(start.payload).toMatchObject({ dmId: 'd1' });
     fire('huddle:existing', { requestedId: start.payload.huddleId, huddleId: 'running' });
@@ -97,6 +98,7 @@ describe('huddles on the phone', () => {
 
   it('starts a workspace huddle and joins a meeting call with its record id', async () => {
     await huddle.startWorkspaceHuddle();
+    await huddle.confirmPrompt();
     expect(sent.find((x) => x.event === 'huddle:start').payload).toMatchObject({ workspaceId: 'w1' });
     huddle.leave();
     await huddle.joinMeetingCall({ id: 'm5', kind: 'scheduled', title: 'Standup', raw: { _id: 'm5' } });
@@ -104,6 +106,30 @@ describe('huddles on the phone', () => {
     huddle.leave();
     await huddle.joinMeetingCall({ id: 'r2', kind: 'huddle', huddleId: 'h-live', title: 'Huddle', conversation: { kind: 'dm', id: 'd1' } });
     expect(useHuddle.getState().call).toMatchObject({ huddleId: 'h-live', meetingId: 'r2', scope: { dmId: 'd1' } });
+  });
+});
+
+describe('starting a huddle asks first', () => {
+  it('a new huddle waits for "Start", and cancelling sends nothing', async () => {
+    await huddle.startHuddle({ channelId: 'c4' }, '# design');
+    expect(useHuddle.getState().prompt).toMatchObject({ kind: 'start', title: 'Start a huddle?', confirmLabel: 'Start', cancelLabel: 'Cancel' });
+    expect(useHuddle.getState().prompt.body).toContain('#design');
+    expect(sent.some((s) => s.event === 'huddle:start')).toBe(false);
+    huddle.dismissPrompt();
+    expect(useHuddle.getState().call).toBeNull();
+    expect(sent.some((s) => s.event === 'huddle:start')).toBe(false);
+
+    await huddle.startHuddle({ channelId: 'c4' }, '# design');
+    await huddle.confirmPrompt();
+    expect(lastOf('huddle:start')).toMatchObject({ channelId: 'c4' });
+    expect(useHuddle.getState().prompt).toBeNull();
+  });
+
+  it('joining a huddle that is already live does not ask', async () => {
+    fire('huddle:started', { huddleId: 'live1', channelId: 'c5', video: false, startedBy: { _id: 'sam' } });
+    await huddle.startHuddle({ channelId: 'c5' }, '# ops');
+    expect(useHuddle.getState().prompt).toBeNull();
+    expect(lastOf('huddle:join')).toMatchObject({ huddleId: 'live1' });
   });
 });
 
@@ -190,6 +216,7 @@ describe('video on the phone', () => {
     expect(lastOf('huddle:join')).toMatchObject({ huddleId: 'vid', videoEnabled: true });
     huddle.leave();
     await huddle.startHuddle({ dmId: 'd2' }, 'Call', { video: true });
+    await huddle.confirmPrompt();
     expect(lastOf('huddle:start')).toMatchObject({ dmId: 'd2', video: true });
   });
 

@@ -232,8 +232,9 @@ Each has **Test** (a dry run with sample data) and **Run now**, and a run histor
 
 ### 11. Kick-off huddle
 
-At 10:00 Asha opens `#pulse` → **Start huddle** (or types `/video`). Everyone in the channel gets a
-ring / notification → **Join huddle**.
+At 10:00 Asha opens `#pulse` → **Start huddle** (or types `/video`) and confirms **Start** on the
+*Start a huddle?* question. Everyone in the channel gets a "huddle started" banner and notification →
+**Join huddle**.
 
 In the call: mute, camera, **screen share**, raise hand. The side panel has **Overview, Agenda,
 Notes, Transcript, Summary, Whiteboard, Brainstorm, Chat**.

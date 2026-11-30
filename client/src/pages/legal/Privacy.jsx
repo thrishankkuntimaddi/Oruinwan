@@ -1,7 +1,16 @@
 import React from 'react';
-import { Shield, Database, UserCheck, Lock, Mail, Eye, CalendarDays, CloudUpload } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+    Shield, Database, UserCheck, Lock, Mail, Eye, CalendarDays, CloudUpload, Server,
+    Clock, Baby, Share2, Globe,
+} from 'lucide-react';
 import PublicPageShell from '../../components/layout/PublicPageShell';
 import { PageHero, DocLayout } from '../../components/public/PublicKit';
+import LEGAL from '../../shared/legal';
+
+// Privacy Policy. Every claim here should match what the code does: check the service list
+// against server/.env.example and the encryption wording against Security.jsx and
+// docs/PRIVATE_CHATS.md. The operator, address and dates come from shared/legal.js.
 
 const List = ({ items }) => <ul>{items.map(t => <li key={t}>{t}</li>)}</ul>;
 
@@ -9,16 +18,18 @@ const SECTIONS = [
     {
         id: 'overview',
         icon: Eye,
-        title: 'Privacy Overview',
+        title: 'Overview',
         content: (
             <>
-                <p>Oruinwan (“we,” “our,” or “us”) is committed to protecting the personal information of our users. This Privacy Policy governs how we collect, use, share, and protect your information when you use our platform, available at oruinwan.com and related subdomains.</p>
-                <p>By accessing or using Oruinwan, you agree to the terms of this Privacy Policy. If you do not agree, please do not use the service.</p>
+                <p>This policy explains what personal data Oruinwan collects, why, who it is shared with, and the choices you have. It covers the website at{' '}
+                    <a href={LEGAL.website}>{LEGAL.domain}</a>, the desktop apps and the Android and iPhone apps.</p>
+                <p>Oruinwan is run by <strong>{LEGAL.operatorLine}</strong>, {LEGAL.addressLine} (“we”, “us”). For your account data we are the data fiduciary under India’s
+                    Digital Personal Data Protection Act, 2023. For the content inside a workspace, the workspace owner decides who can see it, and we process it on their behalf.</p>
                 <List items={[
-                    'We do not sell your personal data to third parties.',
-                    'You own your workspace content — always.',
-                    'We collect only what is necessary to provide the service.',
-                    'You can export or delete your data at any time.',
+                    'We do not sell personal data or use it for advertising.',
+                    'We do not use your messages or files to train AI models.',
+                    'Workspace admins cannot read your messages, and there are no per-person activity reports.',
+                    'You can download your data or delete your account at any time.',
                 ]} />
             </>
         ),
@@ -26,128 +37,178 @@ const SECTIONS = [
     {
         id: 'collection',
         icon: Database,
-        title: 'Data We Collect',
+        title: 'What we collect',
         content: (
             <>
-                <p>We collect information in three ways: information you provide directly, information generated automatically as you use the platform, and information from third-party integrations you authorize.</p>
-                <h3>Information You Provide</h3>
+                <h3>What you give us</h3>
                 <List items={[
-                    'Account details (name, email, password hash)',
-                    'Profile information (job title, avatar, bio)',
-                    'Workspace and channel content (messages, files, notes, tasks)',
-                    'Company registration details (name, domain, billing info)',
+                    'Account: name, username, email address, date of birth (to check the minimum age; only you can see it), and a password stored as a one-way hash. If you sign in with Google: your Google name, email and profile picture.',
+                    'Profile details you choose to add: photo, job title, status, time zone.',
+                    'Workspace content: messages, files, notes, tasks, polls, whiteboards, meeting notes, transcripts and recordings, and Oruinwan AI conversations and memory.',
+                    'Payments (Pro only): the workspace, plan, member count and Razorpay payment and subscription ids. Razorpay collects your card, UPI or bank details; we never see or store them.',
+                    'Messages you send us: support requests and emails.',
                 ]} />
-                <h3>Automatically Collected</h3>
+                <h3>What is collected as you use Oruinwan</h3>
                 <List items={[
-                    'IP address and device type',
-                    'Browser type and OS',
-                    'Feature usage and interaction metadata',
-                    'Error reports and performance diagnostics',
+                    'Sign-in and security records: devices and sessions (device name, platform, app version), IP address, sign-in times, two-factor and passkey settings.',
+                    'Push notification tokens for your devices.',
+                    'Call data: who joined a huddle and when. Audio and video travel directly between devices or through a relay server, and are not stored unless someone records the call.',
+                    'Error and performance logs on our server, kept for a short time to fix problems.',
+                    'Phone apps only: anonymous usage events (app opened, screen viewed, signed in) through Google Firebase Analytics. Never message content. You can turn this off in the app under Settings → Privacy.',
                 ]} />
+                <p>The website uses no analytics or advertising trackers. See <Link to="/cookies">Cookie settings</Link>.</p>
             </>
         ),
     },
     {
         id: 'usage',
         icon: Shield,
-        title: 'How We Use Your Data',
+        title: 'Why we use it',
         content: (
             <>
-                <p>We use your data exclusively to operate, improve, and support the Oruinwan platform. We never use your message content to train AI models without explicit consent.</p>
                 <List items={[
-                    'Provide and maintain the Oruinwan service',
-                    'Authenticate your identity and manage sessions',
-                    'Send transactional emails (invites, notifications, receipts)',
-                    'Improve product features based on anonymized usage analytics',
-                    'Comply with legal obligations and enforce our Terms',
+                    'To create your account, sign you in and keep it secure (including spotting misuse).',
+                    'To run the service: deliver messages, files, calls and notifications to the people you share them with.',
+                    'To answer Oruinwan AI requests you make.',
+                    'To bill Pro subscriptions and keep payment records the law requires.',
+                    'To send service emails: verification, invitations, password resets, receipts and important changes. We send no marketing email unless you opt in.',
+                    'To answer support requests, and to meet legal obligations and enforce our Terms.',
                 ]} />
-                <p>We do not send marketing emails without explicit opt-in. You can manage notification preferences from your account settings at any time.</p>
+                <p>We process your data because you asked us to provide Oruinwan (your consent when you sign up and use a feature), and where the law requires or allows it.
+                    You can withdraw consent at any time by turning a feature off or deleting your account; this does not affect processing already done.</p>
             </>
         ),
     },
     {
-        id: 'rights',
-        icon: UserCheck,
-        title: 'Your Rights & Data Sharing',
+        id: 'encryption',
+        icon: Lock,
+        title: 'How your messages are protected',
         content: (
             <>
-                <p>Depending on your jurisdiction, you have specific rights over your personal data. We honor all of them by default regardless of location.</p>
+                <List items={[
+                    'Messages in channels and direct messages are encrypted on your device (AES-256-GCM, one key per conversation) before they reach our server.',
+                    'The server keeps a sealed copy of each conversation key so AI agents can answer in a conversation, new devices can see history, and you can recover access after a password reset. Whoever runs the server holds the key that opens these copies; we use them only for those purposes, never to show messages to admins.',
+                    'Private chats (where switched on) are end-to-end encrypted: only the two people’s devices hold the keys, and the server cannot read them.',
+                    'All traffic between the apps and the server uses HTTPS.',
+                ]} />
+                <p>More detail is on the <Link to="/security">Security</Link> page.</p>
+            </>
+        ),
+    },
+    {
+        id: 'providers',
+        icon: Share2,
+        title: 'Who we share it with',
+        content: (
+            <>
+                <p>We share personal data only with these service providers, only for the purpose listed, or when you choose to connect a service:</p>
                 <ul>
-                    <li><strong>Access</strong> — request a copy of all data we hold about you</li>
-                    <li><strong>Correction</strong> — update inaccurate or incomplete data</li>
-                    <li><strong>Deletion</strong> — request erasure of your account and associated data</li>
-                    <li><strong>Portability</strong> — export your workspace data in machine-readable format</li>
-                    <li><strong>Objection</strong> — object to processing based on legitimate interests</li>
+                    <li><strong>Amazon Web Services</strong> (hosting, Mumbai region, India): our servers, databases, file storage and backups.</li>
+                    <li><strong>Brevo</strong> (email): sends verification, invitation, password reset and other account emails.</li>
+                    <li><strong>Google Firebase</strong> (phone apps): delivers push notifications, and the anonymous analytics described above.</li>
+                    <li><strong>Razorpay</strong> (payments, Pro only): processes payments and subscriptions.</li>
+                    <li><strong>Anthropic</strong> (Oruinwan AI): receives the question you ask and the content you choose to include, to produce an answer. It is not used to train models.</li>
+                    <li><strong>GIPHY</strong> (GIFs and stickers): receives your GIF search words through our server, without your name or account details.</li>
+                    <li><strong>Google</strong> (optional): Sign in with Google and Google Drive backup, described below.</li>
+                    <li><strong>Services you connect</strong>: AI agents you add with your own key (such as OpenAI, Google Gemini or xAI), and integrations such as GitHub, GitLab, Jira or Confluence receive what you send them under their own privacy policies.</li>
                 </ul>
-                <h3>When We Share Data</h3>
-                <p>We only share data with: (1) infrastructure providers operating under strict DPA agreements, (2) legal authorities when required by court order, and (3) parties you explicitly authorize through integrations.</p>
+                <p>We may also disclose data when Indian law, a court order or a lawful request from a government authority requires it, or to protect someone’s safety.
+                    If Oruinwan is ever transferred to another business, your data would move with it under this policy, and we would tell you first.</p>
             </>
         ),
     },
     {
         id: 'google',
         icon: CloudUpload,
-        title: 'Google User Data',
+        title: 'Google user data',
         content: (
             <>
-                <p>Oruinwan asks for access to Google data only for the features you choose to use:</p>
                 <ul>
                     <li><strong>Sign in with Google</strong>: your name, email address and profile picture, used only to create and sign in to your Oruinwan account.</li>
                     <li><strong>Google Drive backup</strong> (optional, Settings → Backup): the <code>drive.appdata</code> permission, which lets Oruinwan create, read and update one backup file in a hidden app folder in your Drive. Oruinwan cannot see, open or change any of your other Drive files.</li>
                 </ul>
-                <p>The backup file is encrypted before it leaves our server, and is overwritten each time a new backup is made. We keep the Google access token encrypted on our server only so automatic backups can run. You can disconnect at any time in Settings → Backup, optionally deleting the backup from your Drive, or revoke access from your Google Account.</p>
-                <p>We do not sell Google user data, use it for advertising, share it with third parties, or use it to train AI models. Oruinwan's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+                <p>The backup file is encrypted before it leaves our server and is overwritten by each new backup. We keep the Google access token encrypted on our server only so automatic backups can run.
+                    You can disconnect at any time in Settings → Backup, optionally deleting the backup from your Drive, or revoke access from your Google Account.</p>
+                <p>We do not sell Google user data, use it for advertising, share it with third parties, or use it to train AI models. Oruinwan’s use and transfer of information received from Google APIs adheres to the{' '}
+                    <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
             </>
         ),
     },
     {
-        id: 'providers',
-        icon: Lock,
-        title: 'Service Providers',
+        id: 'location',
+        icon: Globe,
+        title: 'Where your data is',
+        content: (
+            <p>Our servers and backups are in India (AWS, Mumbai). Some providers above, such as Brevo, Google, Anthropic and GIPHY, process data in other countries.
+                We transfer data abroad only to the extent the provider needs it, and only to countries the Government of India has not restricted.</p>
+        ),
+    },
+    {
+        id: 'retention',
+        icon: Clock,
+        title: 'How long we keep it',
+        content: (
+            <List items={[
+                'Account data: for as long as your account exists. Deleting your account erases your profile, sign-in details, devices, keys and AI memory straight away.',
+                'Messages and files: until they are deleted by you, by a workspace retention setting, or with the workspace. Messages you sent in shared conversations stay for the other members, shown as “[Deleted User]”.',
+                'Backups: server backups are overwritten on a rolling basis and are gone within 30 days.',
+                'Payment records: as long as Indian tax and accounting law requires (normally 8 years).',
+                'Security logs: as long as needed to keep the service secure, and at least as long as the law requires.',
+            ]} />
+        ),
+    },
+    {
+        id: 'rights',
+        icon: UserCheck,
+        title: 'Your rights',
         content: (
             <>
-                <p>These companies process data on our behalf, only to run the parts of Oruinwan listed next to them:</p>
+                <p>Wherever you live, you can:</p>
                 <ul>
-                    <li><strong>Amazon Web Services</strong> (hosting): our servers, databases and stored files run on AWS. Messages are encrypted on the device before they reach it.</li>
-                    <li><strong>Google Firebase</strong> (phone apps): delivers push notifications, and collects anonymous usage analytics (app opens, screens viewed, sign-ins; never message content). You can turn analytics off in the phone app under Settings → Privacy.</li>
-                    <li><strong>Brevo</strong> (email): sends account emails such as verification, invitations and password resets.</li>
-                    <li><strong>AI model providers</strong> (Oruinwan AI, when you use it): the question you ask and the content you choose to include are sent to the workspace's AI provider (for example Anthropic) to produce an answer. They are not used to train models.</li>
-                    <li><strong>Google</strong> (optional): Sign in with Google and Google Drive backup, described above.</li>
+                    <li><strong>See and download</strong> your data: Settings → Your data → Download.</li>
+                    <li><strong>Correct</strong> it: edit your profile, or ask us.</li>
+                    <li><strong>Delete</strong> it: delete messages, or your whole account (<Link to="/delete-account">how</Link>).</li>
+                    <li><strong>Withdraw consent</strong>: turn off optional features (AI, Drive backup, phone analytics) or delete your account.</li>
+                    <li><strong>Nominate</strong> someone to exercise these rights if you die or can no longer do so, by writing to us.</li>
+                    <li><strong>Complain</strong>: to our Grievance Officer below, and, if you are not satisfied, to the Data Protection Board of India.</li>
                 </ul>
-                <p>Each provider is bound by a data processing agreement and may use the data only to provide its service to us.</p>
+                <p>Write to <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a> from the address on your account. We may need to confirm it’s you before acting.</p>
             </>
+        ),
+    },
+    {
+        id: 'children',
+        icon: Baby,
+        title: 'Children',
+        content: (
+            <p>You must be at least {LEGAL.minAge} to create an account. People under 18 may use Oruinwan only with a parent’s or guardian’s consent.
+                We do not track children, show them advertising, or profile their behaviour. If you believe a child is using Oruinwan without consent, write to us and we will delete the account.</p>
         ),
     },
     {
         id: 'security',
-        icon: Lock,
+        icon: Server,
         title: 'Security',
         content: (
-            <>
-                <p>Oruinwan uses industry-standard security practices to protect your data at rest and in transit.</p>
-                <List items={[
-                    'AES-256 encryption for all data at rest',
-                    'TLS 1.3 for all data in transit',
-                    'Regular penetration testing and security audits',
-                    'Role-based access controls on all internal systems',
-                    'Automatic session expiry and anomaly detection',
-                ]} />
-                <p>Oruinwan AI processes workspace data only within your tenant’s isolated compute environment. No cross-tenant data access is possible by design.</p>
-            </>
+            <p>Besides message encryption, we use HTTPS everywhere, hashed passwords, optional two-factor sign-in and passkeys, access checks on every request, and audit logs of admin actions.
+                No system is perfectly secure; if a breach affects your personal data, we will tell you and the Data Protection Board of India as the law requires.</p>
         ),
     },
     {
         id: 'contact',
         icon: Mail,
-        title: 'Contact Us',
+        title: 'Contact and Grievance Officer',
         content: (
             <>
-                <p>For privacy-related requests, questions, or concerns, please contact our Data Protection team:</p>
+                <p>For privacy questions, requests or complaints:</p>
                 <div className="orw-contact-card">
-                    <strong>Email:</strong> <a href="mailto:admin@poelys.com">admin@poelys.com</a><br />
-                    <strong>Response time:</strong> Within 5 business days<br />
-                    <strong>Address:</strong> Oruinwan Inc., Data Protection Office
+                    <strong>Grievance Officer:</strong> {LEGAL.grievanceOfficer}<br />
+                    <strong>Business:</strong> {LEGAL.operatorLine}<br />
+                    <strong>Address:</strong> {LEGAL.addressLine}<br />
+                    <strong>Email:</strong> <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a><br />
+                    <strong>Response:</strong> we acknowledge within 24 hours and resolve within 15 days
                 </div>
+                <p>We may update this policy. For changes that matter, we tell you by email or in the app before they take effect.</p>
             </>
         ),
     },
@@ -161,8 +222,8 @@ export default function Privacy() {
                 eyebrow="Privacy Policy"
                 icon={Shield}
                 title={<>Your privacy <span className="orw-gloss-text">matters.</span></>}
-                lead="We built Oruinwan with privacy as a foundation — not an afterthought. This policy explains exactly what we collect, how we use it, and how you stay in control."
-                meta={<span><CalendarDays size={14} aria-hidden="true" /> Last updated: October 27, 2026</span>}
+                lead="What Oruinwan collects, why, who sees it, and how you stay in control. No advertising, no selling data, no training AI on your messages."
+                meta={<span><CalendarDays size={14} aria-hidden="true" /> Last updated: {LEGAL.updated}</span>}
             />
             <DocLayout numbered sections={SECTIONS} tocLabel="Contents" />
         </PublicPageShell>

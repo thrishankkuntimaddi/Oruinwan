@@ -128,7 +128,8 @@ separate systems.
 ### 2.4 Huddles and meetings
 
 Start from a channel or DM header, `/call` `/video`, or **Huddles → Start a huddle / Video huddle /
-Schedule** (tabs Live now · Upcoming · Past). Voice and video with screen share and raise hand. Each
+Schedule** (tabs Live now · Upcoming · Past). A new huddle asks *Start a huddle?* first, so nobody is
+rung by a stray tap; joining a live one doesn't ask. Voice and video with screen share and raise hand. Each
 meeting has one page before, during and after the call: agenda, notes, recording, live transcript
 and captions, and an AI recap from the transcript (`server/src/features/meetings/`,
 `server/src/modules/huddles/`).

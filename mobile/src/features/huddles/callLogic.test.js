@@ -8,6 +8,7 @@ import {
   permissionStep,
   promptForError,
   scopeOf,
+  startPrompt,
   switchPrompt,
 } from './callLogic.js';
 
@@ -78,5 +79,16 @@ describe('permissions', () => {
     expect(permissionStep('prompt')).toBe('explain');
     expect(permissionStep('prompt-with-rationale')).toBe('explain');
     expect(permissionStep('denied')).toBe('settings');
+  });
+});
+
+describe('start prompt', () => {
+  it('names the channel, the person, or the workspace', () => {
+    expect(startPrompt({ scope: { channelId: 'c1' }, title: '# design' })).toMatchObject({ kind: 'start', title: 'Start a huddle?', confirmLabel: 'Start' });
+    expect(startPrompt({ scope: { channelId: 'c1' }, title: '# design' }).body).toContain('#design');
+    expect(startPrompt({ scope: { channelId: 'c1' }, title: 'design', video: true }).title).toBe('Start a video huddle?');
+    expect(startPrompt({ scope: { dmId: 'd1' }, title: 'Call with Sam' })).toMatchObject({ title: 'Start a call?', confirmLabel: 'Call', body: 'Sam will be rung and can join right away.' });
+    expect(startPrompt({ scope: { workspaceId: 'w1' }, title: 'Workspace huddle' }).body).toContain('for the workspace');
+    expect(startPrompt(null)).toBeNull();
   });
 });

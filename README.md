@@ -37,6 +37,7 @@
 - [Security and privacy](#security-and-privacy)
 - [Contributing](#contributing)
 - [Documentation](#documentation)
+- [Legal and contact](#legal-and-contact)
 - [License](#license)
 
 ---
@@ -65,7 +66,7 @@ Oruinwan is MIT-licensed. The **Free** plan has every feature; **Pro** ($5 per m
 - Split view on desktop and tablet: two conversations, or a conversation and a thread, side by side
 
 ### Huddles and meetings
-- Audio and video calls with screen sharing and raise hand, started in one click or scheduled ahead; calls ring, and you can add people during a call
+- Audio and video calls with screen sharing and raise hand, started from any channel or DM (a quick *Start a huddle?* check first, so nobody is rung by accident) or scheduled ahead; calls ring, and you can add people during a call
 - A call layout for 1 to 25 people: paged grid, speaker view, pinning, and shared screens on the main stage
 - One meeting page before, during and after every call: agenda, notes, recording, live transcript and captions
 - An AI recap after the call, from its transcript
@@ -96,6 +97,8 @@ Oruinwan is MIT-licensed. The **Free** plan has every feature; **Pro** ($5 per m
 - Workspace admin (members, invitations, channels, feature switches) and the company console (departments, people, roles, permissions, audit logs)
 - Optional encrypted backup to your own Google Drive
 - People who leave keep their name in old messages, tagged *Former member* or *Deactivated*
+- Two designs, chosen in Settings → Appearance → Design: **Liquid Glass** (the default) and **Unslop**, each in light and dark
+- Android home-screen widgets: Chats, Tasks, Huddles and Quick actions
 - Admins never see message content or message counts, and Oruinwan keeps no per-person activity metrics
 
 ---
@@ -119,9 +122,9 @@ Every plan has every feature. Plans differ in room, support and who runs it ([bu
 | AI with your own key | Unlimited | Unlimited | Unlimited |
 | Backup | Encrypted backup to your Google Drive | ✓ | ✓ |
 | Support | Docs and issue tracker | Email, within one business day | Priority, named contact |
-| Setup | Self-serve | Self-serve, switched on by us after payment | Done by us: install on your servers or cloud (or hosted by us), single sign-on, your domain and email, onboarding |
+| Setup | Self-serve | Self-serve, switched on as soon as payment goes through | Done by us: install on your servers or cloud (or hosted by us), single sign-on, your domain and email, onboarding |
 
-**Upgrade to Pro:** press *Upgrade to Pro* on the [pricing page](https://oruinwan.poelys.com/pricing) (or in Settings → Plan & usage) and send the email it opens; we reply with an invoice and switch your workspace on once it's paid, usually the same business day. **Enterprise:** press *Talk to us*, or write to [admin@poelys.com](mailto:admin@poelys.com?subject=Oruinwan%20Enterprise%20enquiry) with your company, team size and where it should run.
+**Upgrade to Pro:** the workspace owner presses *Upgrade to Pro* on the [pricing page](https://oruinwan.poelys.com/pricing) (or in Settings → Plan & usage) and pays online through Razorpay (cards, UPI, net banking); Pro switches on as soon as the payment goes through. Cancel any time; see the [Cancellation & Refund Policy](https://oruinwan.poelys.com/refunds). On a server where online checkout isn't switched on, the button opens an email instead and we switch the workspace on by hand after payment. The Google Play build shows no prices or buy button. **Enterprise:** press *Talk to us*, or write to [admin@poelys.com](mailto:admin@poelys.com?subject=Oruinwan%20Enterprise%20enquiry) with your company, team size and where it should run.
 
 Everyone inside a Pro workspace gets Pro limits in it. Downgrading never deletes anything; only new additions over a limit are refused. Company accounts are on Enterprise terms; self-serve *Register company* is off by default (`FEATURES_ENABLED=companySignup`), and we set companies up with them. On your own server you can change or remove every limit ([Configurable limits](#configurable-limits)).
 
@@ -403,7 +406,7 @@ Issues and pull requests are welcome. The full guide, including the rules every 
 3. Write commits in the [Conventional Commits](https://www.conventionalcommits.org) style, for example `feat(tasks): add recurring tasks`.
 4. Open a pull request describing what changed and how you tested it.
 
-Backend code follows the feature-module layout in `server/src/features` and `server/src/modules`; new PostgreSQL changes go in a new numbered migration. UI changes keep the existing "Monolith Gloss" theme (`client/src/styles/gloss.css`) in light and dark.
+Backend code follows the feature-module layout in `server/src/features` and `server/src/modules`; new PostgreSQL changes go in a new numbered migration. UI changes must work in both designs, Liquid Glass (`platform/theme/liquid-glass.css`, web mapping in `client/src/styles/liquid-glass-app.css`) and Unslop (`client/src/styles/unslop-app.css`, `mobile/src/styles/unslop.css`), in light and dark.
 
 ---
 
@@ -424,6 +427,17 @@ Backend code follows the feature-module layout in `server/src/features` and `ser
 
 ---
 
+## Legal and contact
+
+The hosted service at [oruinwan.poelys.com](https://oruinwan.poelys.com) is offered by **Poelys**, a sole proprietorship of Thrishank Kuntimaddi, 5-12-1, B.C Colony, Gotluru, Andhra Pradesh 515672, India. Contact and Grievance Officer: Thrishank Kuntimaddi, [admin@poelys.com](mailto:admin@poelys.com).
+
+- [Terms of Service](https://oruinwan.poelys.com/terms), [Privacy Policy](https://oruinwan.poelys.com/privacy), [Cancellation & Refund Policy](https://oruinwan.poelys.com/refunds), [Cookies](https://oruinwan.poelys.com/cookies), [Delete your account](https://oruinwan.poelys.com/delete-account)
+- The pages are in `client/src/pages/legal/`; the business name, address, email and effective date live in one file, `client/src/shared/legal.js`.
+
+If you self-host Oruinwan, you are the operator of your server: these pages describe our hosted service, so replace them with your own.
+
+---
+
 ## License
 
-Released under the [MIT License](LICENSE). Copyright © 2025-2026 Oruinwan Inc.
+Released under the [MIT License](LICENSE). Copyright © 2025-2026 Poelys (Thrishank Kuntimaddi).

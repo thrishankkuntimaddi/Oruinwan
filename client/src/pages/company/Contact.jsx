@@ -1,23 +1,24 @@
 import React, { useState } from 'react';
-import { Mail, MessageSquare, Building2, Shield, ArrowRight } from 'lucide-react';
+import { Mail, MessageSquare, Building2, Shield, ArrowRight, MapPin } from 'lucide-react';
 import PublicPageShell from '../../components/layout/PublicPageShell';
 import { PageHero, Block, Callout } from '../../components/public/PublicKit';
 import BRAND from '../../shared/brand';
+import LEGAL from '../../shared/legal';
 
 const TOPICS = [
-    { id: 'general', label: 'General inquiry', email: 'admin@poelys.com' },
-    { id: 'sales', label: 'Sales & pricing', email: 'admin@poelys.com' },
-    { id: 'support', label: 'Technical support', email: 'admin@poelys.com' },
-    { id: 'security', label: 'Security / bug report', email: 'admin@poelys.com' },
-    { id: 'press', label: 'Press & media', email: 'admin@poelys.com' },
-    { id: 'other', label: 'Other', email: 'admin@poelys.com' },
+    { id: 'general', label: 'General inquiry', email: LEGAL.email },
+    { id: 'sales', label: 'Sales & pricing', email: LEGAL.email },
+    { id: 'support', label: 'Technical support', email: LEGAL.email },
+    { id: 'security', label: 'Security / bug report', email: LEGAL.email },
+    { id: 'press', label: 'Press & media', email: LEGAL.email },
+    { id: 'other', label: 'Other', email: LEGAL.email },
 ];
 
 const CONTACTS = [
-    { icon: Mail, color: '#8ea6ff', title: 'General', email: 'admin@poelys.com', desc: 'Questions, partnerships, or just a hello.' },
-    { icon: MessageSquare, color: '#c8a274', title: 'Support', email: 'admin@poelys.com', desc: 'Technical issues and account help.' },
-    { icon: Shield, color: '#5cc995', title: 'Security', email: 'admin@poelys.com', desc: 'Vulnerability reports and security concerns.' },
-    { icon: Building2, color: '#b59cff', title: 'Sales', email: 'admin@poelys.com', desc: 'Plans and custom pricing.' },
+    { icon: Mail, color: '#8ea6ff', title: 'General', email: LEGAL.email, desc: 'Questions, partnerships, or just a hello.' },
+    { icon: MessageSquare, color: '#c8a274', title: 'Support', email: LEGAL.email, desc: 'Technical issues and account help.' },
+    { icon: Shield, color: '#5cc995', title: 'Security', email: LEGAL.email, desc: 'Vulnerability reports and security concerns.' },
+    { icon: Building2, color: '#b59cff', title: 'Sales', email: LEGAL.email, desc: 'Plans and custom pricing.' },
 ];
 
 const EMPTY = { name: '', email: '', topic: 'general', message: '' };
@@ -79,6 +80,20 @@ export default function Contact() {
                         <p className="orw-hint" style={{ marginTop: 20, fontSize: 13 }}>
                             We typically respond within one business day, and we prioritise security reports.
                         </p>
+
+                        <p className="orw-eyebrow" style={{ marginTop: 32 }}>Business details</p>
+                        <div className="orw-row" style={{ gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 16, alignItems: 'start', padding: '18px 4px' }}>
+                            <span className="orw-card__icon" style={{ '--c': '#c8a274', width: 36, height: 36, margin: 0 }}>
+                                <MapPin size={16} aria-hidden="true" />
+                            </span>
+                            <address style={{ fontStyle: 'normal', minWidth: 0 }} data-testid="contact-address">
+                                <h3 style={{ fontSize: 15 }}>{LEGAL.operator}</h3>
+                                <p style={{ marginTop: 4 }}>{BRAND.name} is offered by {LEGAL.operatorLine}.</p>
+                                <p style={{ marginTop: 8 }}>{LEGAL.address.map((line) => <React.Fragment key={line}>{line}<br /></React.Fragment>)}</p>
+                                <p style={{ marginTop: 8 }}>Email: <a href={`mailto:${LEGAL.email}`} className="orw-link">{LEGAL.email}</a></p>
+                                <p style={{ marginTop: 4 }}>Grievance Officer: {LEGAL.grievanceOfficer}</p>
+                            </address>
+                        </div>
                     </div>
 
                     <div className="orw-glass" style={{ padding: 'clamp(22px, 4vw, 36px)', minWidth: 0 }}>

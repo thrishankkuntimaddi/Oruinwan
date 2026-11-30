@@ -47,6 +47,7 @@ test('adding someone to a DM call rings them; they join and nobody is dropped', 
   await openDm(p.alice.page, 'bob');
   await waitForComposerReady(p.alice.page);
   await p.alice.page.locator('button[title="Start Voice Call"], button[title="Start huddle"]').first().click();
+  await p.alice.page.getByTestId('call-conflict-yes').click(); // "Start a huddle?"
   await p.bob.page.getByTestId('incoming-call-accept').click();
   await Promise.all([atLeast(p.alice.page, 1), atLeast(p.bob.page, 1)]);
 

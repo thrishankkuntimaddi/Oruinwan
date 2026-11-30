@@ -34,6 +34,7 @@ const startDmCall = async (caller, callee) => {
   await openDm(caller, callee);
   await waitForComposerReady(caller);
   await caller.locator('button[title="Start Voice Call"], button[title="Start huddle"]').first().click();
+  await caller.getByTestId('call-conflict-yes').click(); // "Start a huddle?"
   await expect(caller.getByTestId('call-screen')).toBeVisible();
 };
 
@@ -139,6 +140,7 @@ test.describe('call ringing', () => {
       await spaNavigate(alice, `/workspace/${workspaceId}/channel/${channelId}`);
       await alice.waitForURL(new RegExp(`/channel/${channelId}`));
       await alice.locator('button[title="Start huddle"]').first().click();
+      await alice.getByTestId('call-conflict-yes').click(); // "Start a huddle?"
       const aliceCall = alice.getByTestId('call-screen');
       await expect(aliceCall).toBeVisible();
 

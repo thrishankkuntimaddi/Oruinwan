@@ -15,7 +15,7 @@ import { api, useSession } from '../../data/session.js';
 import { emit as busEmit, on, toast } from '../../lib/bus.js';
 import { callFullText, timeLimitEndedText } from '../plan/planText.js';
 import { cancelIncomingNotification, keepScreenOn, nativeDeviceName, onCallAction, setSpeaker, startCallSession, stopCallSession, stopRinging, updateCallSession } from '../../native/callSession.js';
-import { cameraConstraints, deviceLabel, elsewhereCall, endedMessage, promptForError, scopeOf, switchPrompt } from './callLogic.js';
+import { cameraConstraints, deviceLabel, elsewhereCall, endedMessage, promptForError, scopeOf, startPrompt, switchPrompt } from './callLogic.js';
 import { ensureAllowed } from './callPermissions.js';
 import { prefs } from '../../native/storage.js';
 
@@ -89,7 +89,7 @@ export const useHuddle = create(() => ({
   ring: null,
   /** "Ben started a huddle in #design · Join" (a channel huddle; no ringing), or null. */
   notice: null,
-  /** "You're in another call · Switch?" or "Move the call here?" (callLogic.switchPrompt), or null. */
+  /** "Start a huddle?" (callLogic.startPrompt), "You're in another call · Switch?" or "Move the call here?" (callLogic.switchPrompt), or null. */
   prompt: null,
   /** My call on another of my devices (the server's huddle:self_active), for "Move here". */
   elsewhere: null,
@@ -681,7 +681,17 @@ async function enter({ huddleId, scope, title, start, meetingId = null, video = 
 export function startHuddle(scope, title, { video = false } = {}) {
   const live = useHuddle.getState().live[scopeKey(scope)];
   if (live) return enter({ huddleId: live.huddleId, scope, title, start: false, video: video || live.video });
-  return enter({ huddleId: uuid(), scope, title, start: true, video });
+  return askToStart({ huddleId: uuid(), scope, title, start: true, video });
+}
+
+/**
+ * A new huddle goes live for other people, so it asks "Start a huddle?" first (state.prompt);
+ * confirmPrompt starts it. In another call already, enter's "Switch?" question is the ask.
+ */
+function askToStart(request) {
+  if (useHuddle.getState().call) return enter(request);
+  set({ prompt: startPrompt(request) });
+  return Promise.resolve();
 }
 
 /** Join a live huddle; a video huddle opens the camera too (like the web app). */
@@ -693,7 +703,7 @@ export function joinHuddle(huddleId, scope, title, meetingId = null, { video } =
 
 /** A huddle for the whole workspace (no channel or DM): everyone in the workspace may join. */
 export function startWorkspaceHuddle(title = 'Workspace huddle') {
-  return enter({ huddleId: uuid(), scope: { workspaceId: useSession.getState().workspaceId }, title, start: true });
+  return askToStart({ huddleId: uuid(), scope: { workspaceId: useSession.getState().workspaceId }, title, start: true });
 }
 
 /** The scope a meeting's call runs in, from a mapped meeting ({ conversation }) or a raw one. */
@@ -921,12 +931,13 @@ export async function toggleSpeaker() {
 /** 'full' call screen or the floating bubble. */
 export const setCallView = (view) => set({ view });
 
-/** "Switch" / "Move here" on the prompt. */
+/** "Start" / "Switch" / "Move here" on the prompt. */
 export async function confirmPrompt() {
   const prompt = useHuddle.getState().prompt;
   if (!prompt) return;
   set({ prompt: null });
   const r = prompt.request;
+  if (prompt.kind === 'start') return enter(r);
   if (prompt.kind === 'move') {
     return enter({ ...r, start: false, intent: 'transfer', audioEnabled: prompt.current?.audioEnabled !== false, videoEnabled: Boolean(prompt.current?.videoEnabled) });
   }

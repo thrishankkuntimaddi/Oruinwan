@@ -64,6 +64,46 @@ export function switchPrompt({ kind, current, request }) {
   };
 }
 
+/**
+ * "Start a huddle?": asked before a new huddle goes live for other people (they are rung or see
+ * it). request: { scope: { channelId } | { dmId } | { workspaceId }, title, video }.
+ */
+export function startPrompt(request) {
+  if (!request) return null;
+  const scope = request.scope || {};
+  const kind = request.video ? 'video huddle' : 'huddle';
+  const name = String(request.title || '').replace(/^Call with /, '').trim();
+  if (scope.dmId) {
+    return {
+      kind: 'start',
+      request,
+      title: request.video ? 'Start a video call?' : 'Start a call?',
+      body: `${name && name !== 'Huddle' ? name : 'They'} will be rung and can join right away.`,
+      confirmLabel: 'Call',
+      cancelLabel: 'Cancel',
+    };
+  }
+  if (scope.channelId) {
+    const channel = name && name !== 'Huddle' ? callPlace({ channelName: name }) : 'this channel';
+    return {
+      kind: 'start',
+      request,
+      title: `Start a ${kind}?`,
+      body: `Start a ${kind} in ${channel}? Members of the channel will see it and can join.`,
+      confirmLabel: 'Start',
+      cancelLabel: 'Cancel',
+    };
+  }
+  return {
+    kind: 'start',
+    request,
+    title: `Start a ${kind}?`,
+    body: `Start a ${kind} for the workspace? Everyone in the workspace can see it and join.`,
+    confirmLabel: 'Start',
+    cancelLabel: 'Cancel',
+  };
+}
+
 /** The server's ALREADY_IN_CALL error as a prompt for the request that caused it, or null. */
 export function promptForError(err, request) {
   if (err?.code !== 'ALREADY_IN_CALL' || !request) return null;
