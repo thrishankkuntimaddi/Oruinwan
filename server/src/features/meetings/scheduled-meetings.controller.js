@@ -19,6 +19,57 @@ const conflicts = require('./conflicts');
 const { hydrate } = require('../../identity/hydrate');
 const CREATOR = { type: 'user', fields: ['username', 'profilePicture', 'profile'] };
 const VALID_STATUSES = ['scheduled', 'live', 'completed', 'cancelled'];
+const TITLE_MAX = 200;
+const LINK_MAX = 2048;
+
+/** A meeting link people can open: http(s) only (no javascript: or data: links). */
+function checkMeetingLink(link) {
+  if (link === undefined || link === null || link === '') return { value: null };
+  if (typeof link !== 'string' || link.length > LINK_MAX) return { error: 'Invalid meeting link' };
+  try {
+    const raw = link.trim();
+    // "meet.google.com/abc" as typed: assume https.
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw}`);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return { error: 'The meeting link must start with https://' };
+    return { value: url.toString() };
+  } catch {
+    return { error: 'Invalid meeting link' };
+  }
+}
+
+const validDuration = (d) => Number.isFinite(Number(d)) && Number(d) >= 5 && Number(d) <= 480;
+
+/**
+ * Who hears about a meeting live. A workspace meeting: the workspace. A meeting in a
+ * channel or DM: only that conversation's people and those invited (its title and
+ * attendees are not for the whole workspace).
+ */
+async function audienceRooms(meeting) {
+  const idOf = (v) => String(v?._id || v || '');
+  if (!meeting.channelId && !meeting.dmSessionId) return [`workspace:${idOf(meeting.workspaceId)}`];
+  const ids = new Set([meeting.createdBy, ...(meeting.participants || []), ...(meeting.invitees || [])].map(idOf));
+  try {
+    if (meeting.channelId) {
+      const Channel = require('../channels/channel.model');
+      const ch = await Channel.findById(meeting.channelId).select('members').lean();
+      for (const m of ch?.members || []) ids.add(idOf(m?.user ?? m));
+    } else {
+      const DMSession = require('../../../models/DMSession');
+      const dm = await DMSession.findById(meeting.dmSessionId).select('participants').lean();
+      for (const p of dm?.participants || []) ids.add(idOf(p));
+    }
+  } catch (err) {
+    logger.warn('[scheduled-meetings] conversation lookup failed:', err.message);
+  }
+  ids.delete('');
+  return [...ids].map((id) => `user:${id}`);
+}
+
+async function emitToAudience(io, meeting, event, payload) {
+  if (!io) return;
+  const rooms = await audienceRooms(meeting);
+  if (rooms.length) io.to(rooms).emit(event, payload);
+}
 
 /** The API shape: organiser attached, priority filled in, clashes as the viewer may see them. */
 async function presentFor(m, viewerId) {
@@ -118,9 +169,13 @@ async function getScheduledMeetings(req, res) {
     const query = {
       workspaceId,
       kind: { $ne: 'huddle' },
-      $or: [
-        { status: 'live' },
-        { status: 'scheduled', startTime: { $gte: new Date(now - 8 * 3600e3) } },
+      $and: [
+        { $or: [
+          { status: 'live' },
+          { status: 'scheduled', startTime: { $gte: new Date(now - 8 * 3600e3) } },
+        ] },
+        // Meetings in channels / DMs the caller is not in stay hidden.
+        { $or: await require('./meetingRecords').accessConditions(req.user.sub, workspaceId) },
       ],
     };
     const cap = Math.min(Math.max(Number(limit) || 10, 1), 100);
@@ -187,6 +242,12 @@ async function createScheduledMeeting(req, res) {
     if (!workspaceId || typeof title !== 'string' || !title.trim() || !startTime) {
       return res.status(400).json({ message: 'workspaceId, title, and startTime are required' });
     }
+    if (title.trim().length > TITLE_MAX) return res.status(400).json({ message: `title must be at most ${TITLE_MAX} characters` });
+    if (duration !== undefined && duration !== null && !validDuration(duration)) {
+      return res.status(400).json({ message: 'duration must be 5–480 minutes' });
+    }
+    const link = checkMeetingLink(meetingLink);
+    if (link.error) return res.status(400).json({ message: link.error });
     if (Number.isNaN(new Date(startTime).getTime())) return res.status(400).json({ message: 'Invalid startTime' });
     if (channelId && !isValidId(channelId)) return res.status(400).json({ message: 'Invalid channelId' });
     if (dmSessionId && !isValidId(dmSessionId)) return res.status(400).json({ message: 'Invalid dmSessionId' });
@@ -220,8 +281,8 @@ async function createScheduledMeeting(req, res) {
       createdBy: req.user.sub,
       title: title.trim(),
       startTime: new Date(startTime),
-      duration: duration || 30,
-      meetingLink: meetingLink || null,
+      duration: duration ? Number(duration) : 30,
+      meetingLink: link.value,
       participants: participantIds,
       invitees: participantIds,
       priority: conflicts.normalizePriority(priority),
@@ -233,7 +294,7 @@ async function createScheduledMeeting(req, res) {
     const { found, list } = await settleClashes(meeting, req.io);
     const saved = { ...(typeof meeting.toObject === 'function' ? meeting.toObject() : meeting), conflicts: list };
 
-    req.io.to(`workspace:${workspaceId}`).emit('schedule:created', { meeting: await presentFor(saved, null) });
+    await emitToAudience(req.io, saved, 'schedule:created', { meeting: await presentFor(saved, null) });
 
     try {
       // Invites go to the people picked; otherwise to the conversation's people; otherwise the workspace.
@@ -268,8 +329,9 @@ async function updateScheduledMeeting(req, res) {
       return res.status(400).json({ message: 'Invalid status' });
     }
     if (body.startTime !== undefined && Number.isNaN(new Date(body.startTime).getTime())) return res.status(400).json({ message: 'Invalid startTime' });
-    if (body.duration !== undefined && !(Number(body.duration) >= 5 && Number(body.duration) <= 480)) return res.status(400).json({ message: 'duration must be 5–480 minutes' });
+    if (body.duration !== undefined && !validDuration(body.duration)) return res.status(400).json({ message: 'duration must be 5–480 minutes' });
     if (body.title !== undefined && (typeof body.title !== 'string' || !body.title.trim())) return res.status(400).json({ message: 'title cannot be empty' });
+    if (body.title !== undefined && body.title.trim().length > TITLE_MAX) return res.status(400).json({ message: `title must be at most ${TITLE_MAX} characters` });
     if (body.priority !== undefined && !conflicts.isPriority(body.priority)) {
       return res.status(400).json({ message: `priority must be one of ${conflicts.PRIORITIES.join(', ')}` });
     }
@@ -281,7 +343,9 @@ async function updateScheduledMeeting(req, res) {
       return sendAccessError(res, err);
     }
     const manager = canManageMeeting(loaded.meeting, req.user.sub, loaded.access);
-    if (status === 'cancelled' && !manager) {
+    // Starting and ending go through join / end; here a status change (cancel, reopen,
+    // mark done) is the organiser's call, not any attendee's.
+    if (status !== undefined && !manager) {
       return res.status(403).json({ message: 'Only the organizer or a workspace admin can cancel this meeting' });
     }
     if (editing.length && !manager) {
@@ -329,7 +393,7 @@ async function updateScheduledMeeting(req, res) {
     }
 
     const saved = { ...(typeof meeting.toObject === 'function' ? meeting.toObject() : meeting), conflicts: list };
-    req.io.to(`workspace:${meeting.workspaceId}`).emit('schedule:updated', { meeting: await presentFor(saved, null) });
+    await emitToAudience(req.io, saved, 'schedule:updated', { meeting: await presentFor(saved, null) });
 
     if (moved && meeting.status === 'scheduled') {
       try {
@@ -366,7 +430,7 @@ async function deleteScheduledMeeting(req, res) {
       logger.error('[scheduled-meetings] clearing clashes failed:', err.message);
     }
 
-    req.io.to(`workspace:${loaded.meeting.workspaceId}`).emit('schedule:deleted', { meetingId: req.params.id });
+    await emitToAudience(req.io, loaded.meeting, 'schedule:deleted', { meetingId: req.params.id });
 
     res.json({ message: 'Meeting deleted' });
   } catch (err) {
@@ -380,4 +444,6 @@ module.exports = {
   createScheduledMeeting,
   updateScheduledMeeting,
   deleteScheduledMeeting,
+  audienceRooms,
+  checkMeetingLink,
 };

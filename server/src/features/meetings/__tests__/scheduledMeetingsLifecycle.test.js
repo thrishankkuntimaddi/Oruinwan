@@ -24,7 +24,8 @@ jest.mock('../../../modules/notifications/notificationEventEmitter', () => ({ em
 jest.mock('../../../modules/threads/threadAccess', () => ({
     checkConversationAccess: jest.fn(async ({ channel }, uid) => (channel && uid !== '64b0000000000000000000c9' ? { ok: true } : { ok: false, status: 404 })),
 }));
-jest.mock('../../channels/channel.model', () => ({ findById: jest.fn() }));
+jest.mock('../../channels/channel.model', () => ({ findById: jest.fn(), find: jest.fn(() => ({ select: () => ({ lean: async () => [] }) })) }));
+jest.mock('../../../../models/DMSession', () => ({ find: jest.fn(() => ({ select: () => ({ lean: async () => [] }) })), findById: jest.fn() }));
 jest.mock('../../ai/ai.summarizer.service', () => ({ summarizeDocument: jest.fn() }));
 
 const workspacesRepo = require('../../../identity/workspaces.repo');

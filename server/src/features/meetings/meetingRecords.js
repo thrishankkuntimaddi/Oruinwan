@@ -857,7 +857,10 @@ async function completeMeeting(meetingId, { io = null, endedBy = null, reason = 
     });
 
     if (kind === 'scheduled') {
-        emitTo(io, [`workspace:${idOf(m.workspaceId)}`], 'schedule:updated', { meeting: present(m) });
+        // Only the people who can see this meeting (not the whole workspace for a channel / DM meeting).
+        const rooms = await require('./scheduled-meetings.controller').audienceRooms(m)
+            .catch(() => [`workspace:${idOf(m.workspaceId)}`]);
+        emitTo(io, rooms, 'schedule:updated', { meeting: present(m) });
         lazy.emitMeetingCompleted(m, io, { huddleId: m.huddleId || null });
     }
 
@@ -1005,6 +1008,7 @@ async function listMeetings(userId, {
 }
 
 module.exports = {
+    accessConditions,
     HUDDLE_PREFIX,
     REOPEN_WINDOW_MS,
     SHORT_CALL_SEC,
