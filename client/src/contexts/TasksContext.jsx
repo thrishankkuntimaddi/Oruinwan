@@ -27,7 +27,7 @@ const taskFromPayload = (p) => (p && p.task && typeof p.task === 'object' ? p.ta
 /** Only the fields the server accepts on PUT /api/v2/tasks/:id, in server values. */
 function toUpdatePayload(updates) {
     const out = {};
-    const copy = ['title', 'description', 'dueDate', 'tags', 'labels', 'completionNote', 'blockedReason',
+    const copy = ['title', 'description', 'type', 'dueDate', 'tags', 'labels', 'completionNote', 'blockedReason',
         'storyPoints', 'estimatedHours', 'actualHours', 'resolution', 'sprintId', 'milestoneId', 'recurring', 'startDate'];
     for (const key of copy) if (updates[key] !== undefined) out[key] = updates[key];
     if (updates.status !== undefined) out.status = toStatus(updates.status);
@@ -206,6 +206,8 @@ export const TasksProvider = ({ children }) => {
             attachments: (data.attachments || []).map((a) => ({ name: a.name || a.url, url: a.url })),
         };
         if (data.channelId) payload.channelId = data.channelId;
+        if (data.type) payload.type = data.type;
+        if (Array.isArray(data.labels) && data.labels.length) payload.labels = data.labels;
         if (data.recurring) payload.recurring = data.recurring;
         if (data.milestoneId) payload.milestoneId = data.milestoneId;
         if (data.sprintId) payload.sprintId = data.sprintId;

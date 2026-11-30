@@ -202,6 +202,65 @@ describe('getTasks (B5, contract 3)', () => {
     });
 });
 
+describe('tickets: type and search', () => {
+    it('filters the list by type and by a ticket key or words', async () => {
+        await service.getTasks(ALICE, { workspaceId: WS, type: 'bug', q: 'ACME-1' });
+        const q = Task.find.mock.calls[0][0];
+        expect(q.type).toBe('bug');
+        const search = q.$and.find((c) => c.$or && c.$or.some((o) => o.issueKey));
+        expect(search.$or[0].issueKey.test('acme-12')).toBe(true);
+        expect(search.$or[1].title.test('nothing here')).toBe(false);
+    });
+
+    it('treats search text literally', async () => {
+        await service.getTasks(ALICE, { workspaceId: WS, q: '(.*' });
+        const search = Task.find.mock.calls[0][0].$and.find((c) => c.$or && c.$or.some((o) => o.issueKey));
+        expect(search.$or[1].title.test('fix (.* parsing')).toBe(true);
+        expect(search.$or[1].title.test('anything')).toBe(false);
+    });
+
+    it('rejects an unknown type filter', async () => {
+        await expect(service.getTasks(ALICE, { workspaceId: WS, type: 'subtask' })).rejects.toMatchObject({ statusCode: 400 });
+    });
+
+    it('changes a task into a bug, and logs it', async () => {
+        currentTask.type = 'task';
+        await service.updateTask(ALICE, TASK, { type: 'bug' }, null, null);
+        expect(currentTask.type).toBe('bug');
+        expect(TaskActivity.create).toHaveBeenCalledWith(expect.objectContaining({ action: 'updated', field: 'type', from: 'task', to: 'bug' }));
+    });
+
+    it('refuses a bad type and never retypes a subtask', async () => {
+        currentTask.type = 'task';
+        await expect(service.updateTask(ALICE, TASK, { type: 'story' }, null, null)).rejects.toMatchObject({ statusCode: 400 });
+        currentTask.type = 'subtask';
+        await expect(service.updateTask(ALICE, TASK, { type: 'bug' }, null, null)).rejects.toMatchObject({ statusCode: 400 });
+    });
+
+    it('edits labels: trimmed, de-duplicated, logged once', async () => {
+        currentTask.labels = ['ui'];
+        await service.updateTask(ALICE, TASK, { labels: [' backend ', 'Backend', 'customer  reported', '', 'ui'] }, null, null);
+        expect(currentTask.labels).toEqual(['backend', 'customer reported', 'ui']);
+        TaskActivity.create.mockClear();
+        await service.updateTask(ALICE, TASK, { labels: ['backend', 'customer reported', 'ui'] }, null, null);
+        expect(TaskActivity.create).not.toHaveBeenCalledWith(expect.objectContaining({ field: 'labels' }));
+    });
+
+    it('validates labels', () => {
+        expect(validator.validateUpdateTask({ labels: ['a', 'b'] }).valid).toBe(true);
+        expect(validator.validateUpdateTask({ labels: 'a' }).valid).toBe(false);
+        expect(validator.validateUpdateTask({ labels: ['x'.repeat(41)] }).valid).toBe(false);
+        expect(validator.validateUpdateTask({ labels: Array.from({ length: 21 }, (_, i) => `l${i}`) }).valid).toBe(false);
+    });
+
+    it('validates type on create and update', () => {
+        expect(validator.validateCreateTask({ title: 't', workspaceId: WS, type: 'bug' }).valid).toBe(true);
+        expect(validator.validateCreateTask({ title: 't', workspaceId: WS, type: 'story' }).valid).toBe(false);
+        expect(validator.validateUpdateTask({ type: 'epic' }).valid).toBe(true);
+        expect(validator.validateUpdateTask({ type: 'subtask' }).valid).toBe(false);
+    });
+});
+
 describe('getTask (contract 4)', () => {
     it('returns a visible task and 403s others', async () => {
         const res = await service.getTask(ALICE, TASK);

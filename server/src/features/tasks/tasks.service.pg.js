@@ -20,7 +20,7 @@ const repo = require('./tasks.repository');
 const policy = require('./tasks.policy');
 const planning = require('./tasks.planning');
 const timeTracking = require('./tasks.timeTracking');
-const { normalizeAttachments } = require('./tasks.validator');
+const { normalizeAttachments, normalizeLabels } = require('./tasks.validator');
 const notifEmitter = require('../../modules/notifications/notificationEventEmitter');
 const { logAction } = require('../../../utils/historyLogger');
 const { isValidTransition, getAllowedTransitions, validateBlocked } = require('../../../utils/workflowValidator');
@@ -30,9 +30,11 @@ const {
 
 const TASK_STATUSES = ['backlog', 'todo', 'in_progress', 'review', 'blocked', 'done', 'cancelled'];
 const TASK_PRIORITIES = ['lowest', 'low', 'medium', 'high', 'highest'];
+const TICKET_TYPES = ['task', 'bug', 'epic'];
+const MAX_SEARCH = 200;
 const LINK_TYPES = ['blocks', 'is_blocked_by', 'duplicates', 'is_duplicated_by', 'relates_to'];
 const INVERSE_LINK = { blocks: 'is_blocked_by', is_blocked_by: 'blocks', duplicates: 'is_duplicated_by', is_duplicated_by: 'duplicates', relates_to: 'relates_to' };
-const EDITABLE_FIELDS = ['title', 'description', 'priority', 'dueDate', 'tags', 'storyPoints', 'estimatedHours', 'actualHours', 'resolution', 'attachments'];
+const EDITABLE_FIELDS = ['title', 'description', 'priority', 'type', 'dueDate', 'tags', 'labels', 'storyPoints', 'estimatedHours', 'actualHours', 'resolution', 'attachments'];
 
 /** Transfer request as the client reads it: the stored reason doubles as `note`. */
 function transferForClient(tr) {
@@ -103,10 +105,11 @@ function createPgTaskService({ validateWorkspaceMember, getUserChannels, isWorks
     // ── Queries ──
 
     async function getTasks(userId, filters = {}) {
-        const { workspaceId, status, assignedTo, priority } = filters;
+        const { workspaceId, status, assignedTo, priority, type, q } = filters;
         const includeDeleted = filters.includeDeleted === true || filters.includeDeleted === 'true';
         const includeSubtasks = filters.includeSubtasks === true || filters.includeSubtasks === 'true';
         if (!workspaceId || typeof workspaceId !== 'string') throw httpError(400, 'Workspace ID required');
+        if (typeof type === 'string' && type && !TICKET_TYPES.includes(type)) throw httpError(400, `Invalid type: ${type}`);
 
         await validateWorkspaceMember(userId, workspaceId);
         const userChannels = await getUserChannels(userId, workspaceId);
@@ -125,6 +128,8 @@ function createPgTaskService({ validateWorkspaceMember, getUserChannels, isWorks
             if (!isObjectId(assignedTo)) throw httpError(400, 'Invalid assignedTo');
             filter.assignedTo = assignedTo;
         }
+        if (typeof type === 'string' && type) filter.type = type;
+        if (typeof q === 'string' && q.trim()) filter.search = q.trim().slice(0, MAX_SEARCH);
         const tasks = await repo.findMany(filter);
         await repo.hydrateForClient(tasks);
         return { tasks: tasks.map(serializeTask) };
@@ -224,7 +229,7 @@ function createPgTaskService({ validateWorkspaceMember, getUserChannels, isWorks
                 dueDate: dueDate ? new Date(dueDate) : null,
                 linkedMessage: isObjectId(String(linkedMessage || '')) ? linkedMessage : null,
                 tags: Array.isArray(tags) ? tags : [],
-                labels: Array.isArray(taskData.labels) ? taskData.labels : [],
+                labels: normalizeLabels(taskData.labels),
                 attachments: storedAttachments,
                 source: source || 'manual',
                 type: ['task', 'bug', 'epic'].includes(type) ? type : 'task',
@@ -267,6 +272,7 @@ function createPgTaskService({ validateWorkspaceMember, getUserChannels, isWorks
             case 'description': return value === null ? '' : value;
             case 'resolution': return value === null ? '' : value;
             case 'dueDate': return value ? new Date(value) : null;
+            case 'labels': return normalizeLabels(value);
             case 'attachments': {
                 const existing = task.attachments || [];
                 return normalizeAttachments(value || [], userId).map((a) => {
@@ -282,7 +288,7 @@ function createPgTaskService({ validateWorkspaceMember, getUserChannels, isWorks
         if (value === undefined || value === null) return JSON.stringify(null);
         if (field === 'dueDate') return JSON.stringify(new Date(value).getTime());
         if (field === 'attachments') return JSON.stringify((value || []).map((a) => [a.name, a.url]));
-        if (field === 'tags') return JSON.stringify(Array.from(value));
+        if (field === 'tags' || field === 'labels') return JSON.stringify(Array.from(value));
         return JSON.stringify(value);
     }
 
@@ -350,6 +356,10 @@ function createPgTaskService({ validateWorkspaceMember, getUserChannels, isWorks
             if (comparable(field, value) === comparable(field, current)) continue;
             if (!policy.canEditTask(task, userId, isManager)) throw httpError(403, 'Only task creator or workspace managers can edit task details');
             if (field === 'priority' && !TASK_PRIORITIES.includes(value)) throw httpError(400, `Invalid priority: ${value}`);
+            if (field === 'type') {
+                if (!TICKET_TYPES.includes(value)) throw httpError(400, `Invalid type: ${value}`);
+                if (task.type === 'subtask' || task.parentTask) throw httpError(400, "A subtask's type can't be changed");
+            }
             changes.push(field === 'attachments'
                 ? { action: 'updated', field, from: (current || []).map((a) => a.name), to: value.map((a) => a.name) }
                 : { action: 'updated', field, from: current, to: value });

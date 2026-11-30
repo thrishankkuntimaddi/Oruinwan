@@ -57,7 +57,7 @@ export function PriorityTag({ priority, size = 12 }) {
     );
 }
 
-const ISSUE_TYPES = {
+export const ISSUE_TYPES = {
     task: { label: 'Task', color: '#6ea8fe', Icon: CheckSquare },
     bug: { label: 'Bug', color: '#e05252', Icon: Bug },
     epic: { label: 'Epic', color: '#b59cff', Icon: Zap },

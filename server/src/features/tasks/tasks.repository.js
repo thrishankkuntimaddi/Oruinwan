@@ -207,7 +207,7 @@ function buildWhere(f = {}) {
     if (f.dueAfter) where.push(`t.due_date >= ${p(date(f.dueAfter))}`);
     if (f.search) {
         const like = p(`%${String(f.search).replace(/[%_\\]/g, '\\$&')}%`);
-        where.push(`(t.title ILIKE ${like} OR t.description ILIKE ${like} OR t.issue_key ILIKE ${like})`);
+        where.push(`(t.title ILIKE ${like} OR t.description ILIKE ${like} OR t.issue_key ILIKE ${like} OR array_to_string(t.labels, ' ') ILIKE ${like})`);
     }
     if (f.involves) {
         const uid = p(str(f.involves));

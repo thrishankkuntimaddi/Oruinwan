@@ -19,7 +19,7 @@ import TaskTemplatesDialog from '../../components/tasksComp/TaskTemplatesDialog'
 import { RepeatBadge } from '../../components/tasksComp/RepeatPicker';
 import { useMilestones, templateToTaskDraft } from '../../components/tasksComp/useTaskPlanning';
 import {
-  StatusBadge, PriorityTag, IssueTypeIcon, AvatarStack, fmtDate, isOverdue, tint, FONT,
+  StatusBadge, PriorityTag, IssueTypeIcon, ISSUE_TYPES, AvatarStack, fmtDate, isOverdue, tint, FONT,
 } from '../../components/tasksComp/taskUi';
 import { useTasks } from '../../contexts/TasksContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -99,6 +99,7 @@ export function viewModeFromSearch(search, { planning = true } = {}) {
 }
 
 const channelKey = (t) => t.channel?.id || 'none';
+const TYPE_FILTERS = ['task', 'bug', 'epic'];
 
 function ListRow({ task, view, selected, can, milestoneName, onOpen, onDelete, onRestore, onPurge, onTransferRequest, onTransferRespond }) {
   const done = task.status === 'done';
@@ -206,6 +207,7 @@ export default function MyTasks({ section, children }) {
   const [sortOrder, setSortOrder] = useState('priority');
   const [channelFilter, setChannelFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
   const [showModal, setShowModal] = useState(false);
   const [mobileShowList, setMobileShowList] = useState(reviewsMode);
   const [selectedId, setSelectedId] = useState(null);
@@ -248,9 +250,11 @@ export default function MyTasks({ section, children }) {
   const applyFilters = useCallback((list, { skipChannel = false } = {}) => {
     let out = list;
     const q = search.trim().toLowerCase();
-    if (q) out = out.filter((t) => t.title.toLowerCase().includes(q) || (t.description || '').toLowerCase().includes(q) || (t.issueKey || '').toLowerCase().includes(q));
+    if (q) out = out.filter((t) => t.title.toLowerCase().includes(q) || (t.description || '').toLowerCase().includes(q) || (t.issueKey || '').toLowerCase().includes(q)
+      || (t.labels || []).some((l) => l.toLowerCase().includes(q)));
     if (!skipChannel && channelFilter !== 'all') out = out.filter((t) => channelKey(t) === channelFilter);
     if (priorityFilter !== 'all') out = out.filter((t) => t.priority === priorityFilter);
+    if (typeFilter !== 'all') out = out.filter((t) => (t.issueType || 'task') === typeFilter);
     return [...out].sort((a, b) => {
       if (sortOrder === 'priority') return (PRIORITY_RANK[b.priority] || 0) - (PRIORITY_RANK[a.priority] || 0);
       if (sortOrder === 'dueDate') return new Date(a.dueDate || '2999-01-01') - new Date(b.dueDate || '2999-01-01');
@@ -258,7 +262,7 @@ export default function MyTasks({ section, children }) {
       if (sortOrder === 'a-z') return a.title.localeCompare(b.title);
       return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
     });
-  }, [search, channelFilter, priorityFilter, sortOrder]);
+  }, [search, channelFilter, priorityFilter, typeFilter, sortOrder]);
 
   const boardMode = viewMode === 'board' || viewMode === 'sprint';
   const viewTasks = useMemo(() => tasksForView(tasks, activeView, currentUserId, { withClosed: boardMode }), [tasks, activeView, currentUserId, boardMode]);
@@ -374,12 +378,12 @@ export default function MyTasks({ section, children }) {
   const createAndReveal = async (data) => {
     const created = await createTask(data);
     if (created?.length && applyFilters(created).length === 0) {
-      setSearch(''); setChannelFilter('all'); setPriorityFilter('all');
+      setSearch(''); setChannelFilter('all'); setPriorityFilter('all'); setTypeFilter('all');
     }
     return created;
   };
 
-  const filtered = Boolean(search || channelFilter !== 'all' || priorityFilter !== 'all');
+  const filtered = Boolean(search || channelFilter !== 'all' || priorityFilter !== 'all' || typeFilter !== 'all');
 
   return (
     <div className="tasks-ui" style={{ display: 'flex', height: '100%', overflow: 'hidden', background: 'var(--bg-base)', fontFamily: FONT }}>
@@ -493,7 +497,7 @@ export default function MyTasks({ section, children }) {
             <div className="gl-x-tasks-toolbar" role="toolbar" aria-label="Filter and view">
               <div className="gl-search">
                 <Search size={13} />
-                <input className="gl-input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tasks…" aria-label="Search tasks" style={{ paddingRight: search ? '28px' : undefined }} />
+                <input className="gl-input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search title, key or label…" aria-label="Search tasks" style={{ paddingRight: search ? '28px' : undefined }} />
                 {search && <button type="button" className="gl-icon-btn gl-x-xs" onClick={() => setSearch('')} aria-label="Clear search" style={{ position: 'absolute', right: '4px', top: '50%', transform: 'translateY(-50%)' }}><X size={12} /></button>}
               </div>
               <select className="gl-input" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} aria-label="Sort by">
@@ -502,6 +506,10 @@ export default function MyTasks({ section, children }) {
               <select className="gl-input" value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)} aria-label="Priority filter">
                 <option value="all">All priorities</option>
                 {PRIORITIES.map((p) => <option key={p} value={p}>{priorityLabel(p)}</option>)}
+              </select>
+              <select className="gl-input" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label="Type filter">
+                <option value="all">All types</option>
+                {TYPE_FILTERS.map((t) => <option key={t} value={t}>{ISSUE_TYPES[t].label}s</option>)}
               </select>
               <div className="gl-tabs gl-x-tabs-fit gl-x-vs" role="group" aria-label="Layout">
                 {viewModes.map(({ key, Icon, label }) => (
@@ -536,7 +544,7 @@ export default function MyTasks({ section, children }) {
                   title={view.trash ? 'Trash is empty' : filtered ? 'No matching tasks' : EMPTY[view.key]?.title || 'No tasks here'}
                   text={view.trash ? 'Tasks you delete appear here so you can restore them.' : filtered ? 'Try a different search or clear the filters.' : EMPTY[view.key]?.text}
                   action={filtered ? (
-                    <button type="button" className="gl-btn gl-btn--ghost" onClick={() => { setSearch(''); setChannelFilter('all'); setPriorityFilter('all'); }}>Clear filters</button>
+                    <button type="button" className="gl-btn gl-btn--ghost" onClick={() => { setSearch(''); setChannelFilter('all'); setPriorityFilter('all'); setTypeFilter('all'); }}>Clear filters</button>
                   ) : canCreate && (
                     <button type="button" className="gl-btn gl-btn--primary" onClick={openNewTask} {...blockedButtonProps(taskBlock)}>
                       <Plus size={13} strokeWidth={2.5} /> {view.key === 'assigned-tasks' ? 'Assign a task' : 'Create task'}
