@@ -3,7 +3,8 @@ import { CalendarDays, Check, UserRound } from 'lucide-react';
 import { api, useSession } from '../../data/session.js';
 import { useMembers } from '../../data/hooks.js';
 import { invalidate } from '../../data/query.js';
-import { PRIORITY_META, TASK_PRIORITIES } from '../../data/constants.js';
+import { PRIORITY_META, TASK_PRIORITIES, TASK_TYPES, TASK_TYPE_META } from '../../data/constants.js';
+import { parseLabels } from './labels.js';
 import { Sheet } from '../../ui/Overlay.jsx';
 import { Button } from '../../ui/Button.jsx';
 import { Field } from '../../ui/Controls.jsx';
@@ -44,6 +45,29 @@ export function PriorityPicker({ value, onChange }) {
         >
           <span className="h-2 w-2 rounded-full" style={{ background: PRIORITY_META[p].color }} />
           {PRIORITY_META[p].label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function TypePicker({ value, onChange }) {
+  return (
+    <div className="flex gap-1.5" role="radiogroup" aria-label="Type">
+      {TASK_TYPES.map((t) => (
+        <button
+          key={t}
+          type="button"
+          role="radio"
+          aria-checked={value === t}
+          onClick={() => onChange(t)}
+          className={cx(
+            'flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border text-[12px] font-medium',
+            value === t ? 'border-accent-ink/50 bg-accent-ink/12 text-text' : 'border-line bg-input text-text-2',
+          )}
+        >
+          <span className="h-2 w-2 rounded-sm" style={{ background: TASK_TYPE_META[t].color }} />
+          {TASK_TYPE_META[t].label}
         </button>
       ))}
     </div>
@@ -97,6 +121,8 @@ export function TaskEditorSheet({ open, onClose, initial, onCreated, source, onE
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState('medium');
+  const [type, setType] = useState('task');
+  const [labels, setLabels] = useState('');
   const [due, setDue] = useState('');
   const [assignees, setAssignees] = useState([]);
   const [picker, setPicker] = useState(false);
@@ -107,6 +133,8 @@ export function TaskEditorSheet({ open, onClose, initial, onCreated, source, onE
     setTitle(initial?.title || '');
     setDescription(initial?.description || '');
     setPriority(initial?.priority || 'medium');
+    setType(TASK_TYPES.includes(initial?.type) ? initial.type : 'task');
+    setLabels((initial?.labels || []).join(', '));
     setDue(toDateInput(initial?.due));
     setAssignees(initial?.assigneeIds || (me ? [me.id] : []));
   }, [open, initial, me]);
@@ -128,6 +156,7 @@ export function TaskEditorSheet({ open, onClose, initial, onCreated, source, onE
         due: fromDateInput(due),
         assigneeIds: assignees,
       };
+      const ticket = { type, labels: parseLabels(labels) };
       if (source) {
         const task = await api().makeTaskFrom(source.kind, source.id, fields);
         invalidate('tasks', `${source.kind}:${source.id}`);
@@ -141,7 +170,7 @@ export function TaskEditorSheet({ open, onClose, initial, onCreated, source, onE
         }
         return;
       }
-      const task = await api().createTask(ws, { ...fields, channelId: initial?.channelId || null });
+      const task = await api().createTask(ws, { ...fields, ...ticket, channelId: initial?.channelId || null });
       invalidate('tasks');
       toast('Task created', 'success');
       onClose();
@@ -169,10 +198,19 @@ export function TaskEditorSheet({ open, onClose, initial, onCreated, source, onE
           {limitKey && <PlanLimitNote>{blockedNote(plan, limitKey)}</PlanLimitNote>}
           <Field label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What needs to be done?" autoFocus={!initial?.title} />
           <Field label="Description" multiline value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Add details (optional)" />
+          {!source && (
+            <div>
+              <span className="mb-1.5 block text-[13px] font-medium text-text-2">Type</span>
+              <TypePicker value={type} onChange={setType} />
+            </div>
+          )}
           <div>
             <span className="mb-1.5 block text-[13px] font-medium text-text-2">Priority</span>
             <PriorityPicker value={priority} onChange={setPriority} />
           </div>
+          {!source && (
+            <Field label="Labels" value={labels} onChange={(e) => setLabels(e.target.value)} placeholder="frontend, customer reported (optional)" />
+          )}
           <div className="grid grid-cols-2 gap-3">
             <button type="button" onClick={() => setPicker(true)} className="flex h-12 items-center gap-2.5 rounded-xl border border-line bg-input px-3.5 text-left">
               <Icon as={UserRound} size="sm" className="text-text-3" />

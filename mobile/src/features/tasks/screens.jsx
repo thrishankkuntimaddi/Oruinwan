@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { takeWidgetIntent, useWidgetIntent } from '../widgets/widgetLinks.js';
 import {
-  ChevronDown, Link2, LayoutGrid, List, Plus, Search, SquareCheckBig, ArrowUpDown, Trash2, CalendarDays, Flag, UserRound, FolderKanban, Hash, Clock, Sparkles, Pencil, CalendarRange, LayoutTemplate,
+  ChevronDown, Link2, LayoutGrid, List, Plus, Search, SquareCheckBig, ArrowUpDown, Trash2, CalendarDays, Flag, UserRound, FolderKanban, Hash, Clock, Sparkles, Pencil, CalendarRange, LayoutTemplate, Tag, Shapes, KeyRound,
 } from 'lucide-react';
 import { TabHeader } from '../../app/TabHeader.jsx';
 import { nav } from '../../app/nav.js';
 import { api, useSession } from '../../data/session.js';
 import { useChannels, useDirectory, useTasks } from '../../data/hooks.js';
 import { invalidate, setQueryData, useQuery } from '../../data/query.js';
-import { PRIORITY_META, STATUS_META, TASK_PRIORITIES, TASK_TRANSITIONS } from '../../data/constants.js';
+import { PRIORITY_META, STATUS_META, TASK_PRIORITIES, TASK_TRANSITIONS, TASK_TYPES, TASK_TYPE_META } from '../../data/constants.js';
+import { labelsText, parseLabels } from './labels.js';
 import { prefs } from '../../native/storage.js';
 import { Body, Header, Screen } from '../../ui/Screen.jsx';
 import { Button, Fab, IconButton } from '../../ui/Button.jsx';
@@ -505,6 +506,8 @@ export function TaskScreen({ id }) {
   const task = fetched || cached;
   const [blockedAsk, setBlockedAsk] = useState(false);
   const [prioritySheet, setPrioritySheet] = useState(false);
+  const [typeSheet, setTypeSheet] = useState(false);
+  const [editLabels, setEditLabels] = useState(false);
   const [people, setPeople] = useState(false);
   const [editTitle, setEditTitle] = useState(false);
   const [editDesc, setEditDesc] = useState(false);
@@ -617,6 +620,20 @@ export function TaskScreen({ id }) {
               }
               onClick={() => setPrioritySheet(true)}
             />
+            {task.type !== 'subtask' && (
+              <Row
+                icon={Shapes}
+                title="Type"
+                trailing={<span className="text-sm font-medium" style={{ color: TASK_TYPE_META[task.type]?.color }}>{TASK_TYPE_META[task.type]?.label || 'Task'}</span>}
+                onClick={() => setTypeSheet(true)}
+              />
+            )}
+            <Row
+              icon={Tag}
+              title="Labels"
+              trailing={<span className="max-w-[55vw] truncate text-sm text-text-2">{task.labels?.length ? labelsText(task.labels) : 'None'}</span>}
+              onClick={() => setEditLabels(true)}
+            />
             <Row
               icon={UserRound}
               title="Assignees"
@@ -649,6 +666,7 @@ export function TaskScreen({ id }) {
                 className="absolute inset-0 h-full w-full opacity-0"
               />
             </label>
+            {task.issueKey && <Row icon={KeyRound} title="Key" value={task.issueKey} />}
             {task.project && <Row icon={FolderKanban} title="Project" value={task.project} />}
             {channel && <Row icon={Hash} title="Channel" value={`#${channel.name}`} />}
             <TaskSourceRow task={task} />
@@ -693,6 +711,15 @@ export function TaskScreen({ id }) {
           onSelect: () => update({ priority: p }),
         }))}
       />
+      <ActionSheet
+        open={typeSheet}
+        onClose={() => setTypeSheet(false)}
+        title="Type"
+        actions={TASK_TYPES.map((t) => ({
+          label: `${TASK_TYPE_META[t].label}${t === task.type ? '  ✓' : ''}`,
+          onSelect: () => update({ type: t }, `Now a ${TASK_TYPE_META[t].label.toLowerCase()}`),
+        }))}
+      />
       <PeoplePicker open={people} onClose={() => setPeople(false)} value={task.assigneeIds} onChange={(ids) => update({ assigneeIds: ids })} />
       <BlockersSheet
         open={Boolean(blocked)}
@@ -713,6 +740,10 @@ export function TaskScreen({ id }) {
         }}
       />
       {editTitle && <EditTextSheet open title="Title" value={task.title} onClose={() => setEditTitle(false)} onSave={(t) => t.trim() && update({ title: t.trim() })} />}
+      {editLabels && (
+        <EditTextSheet open title="Labels (comma separated)" value={labelsText(task.labels)} onClose={() => setEditLabels(false)}
+          onSave={(text) => update({ labels: parseLabels(text) }, 'Labels updated')} />
+      )}
       {editDesc && <EditTextSheet open multiline title="Description" value={task.description} onClose={() => setEditDesc(false)} onSave={(d) => update({ description: d })} />}
       <Dialog
         open={trash}
