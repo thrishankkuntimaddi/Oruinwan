@@ -286,9 +286,11 @@ async function deleteNote(userId, noteId, permanent, io, _req) {
     if (permanent) {
         // Deleting a note deletes its pages too.
         if (!note.parentNote) {
-            const pages = await Note.find({ parentNote: note._id }).select('_id').lean();
+            const pages = await Note.find({ parentNote: note._id }).select('_id workspace attachments').lean();
             await Note.deleteMany({ parentNote: note._id });
             await Promise.all(pages.map((p) => collab().documentDeleted('note', p._id)));
+            // Files attached to the other pages go too, not only the first page's.
+            await Promise.all(pages.flatMap((p) => (p.attachments || []).map((a) => deleteObjectForAttachment(p, a))));
         }
         await Note.findByIdAndDelete(note._id);
         await collab().documentDeleted('note', note._id);
