@@ -79,6 +79,9 @@ function report(problems) {
   throw new Error(`Smoke crawl found ${problems.length} problem(s):\n${lines.join('\n')}`);
 }
 
+/** The longest one page may take to open and settle before the crawl calls it frozen. */
+const PAGE_LIMIT_MS = 60_000;
+
 // Minutes of page visits: video and traces of them filled the CI runner's disk. The crawl
 // reports every problem it finds itself (report(problems)), so they add nothing here.
 test.use({ video: 'off', trace: 'off' });
@@ -201,14 +204,24 @@ test.describe('smoke crawl', () => {
     const visit = async (path) => {
       state.where = path;
       const started = Date.now();
+      // A page that freezes the browser (a render loop) would otherwise hang the whole test until
+      // its 15-minute limit without saying where: give every visit a hard limit and name the page.
+      let timer;
+      const hung = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`still not settled after ${PAGE_LIMIT_MS / 1000} s (browser frozen?)`)), PAGE_LIMIT_MS); });
       try {
-        await goto(page, path);
-        await checkPage(page, state, found, label);
+        await Promise.race([(async () => { await goto(page, path); await checkPage(page, state, found, label); })(), hung]);
       } catch (err) {
         found.push({ who: label, where: path, kind: 'did not load', detail: err.message.split('\n')[0] });
+        if (/frozen/.test(err.message)) {
+          // Start the next visit from a fresh tab; the frozen one can't navigate.
+          await page.close().catch(() => {});
+          throw Object.assign(new Error(`[${label}] ${path} froze the page`), { frozen: path });
+        }
+      } finally {
+        clearTimeout(timer);
       }
       const ms = Date.now() - started;
-      if (process.env.CRAWL_VERBOSE) console.log(`[crawl] ${label} ${path} ${ms}ms`);
+      console.log(`[crawl] ${label} ${path} ${ms}ms`);
       if (ms > 25_000) found.push({ who: label, where: path, kind: 'slow page', detail: `${Math.round(ms / 1000)} s to open and settle` });
     };
     for (const path of paths) await visit(path);
