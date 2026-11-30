@@ -230,7 +230,8 @@ const SORTABLE = { dueDate: 'due_date', priority: 'priority', createdAt: 'create
 function orderBy(sort = { dueDate: 1, priority: -1, createdAt: -1 }) {
     const parts = Object.entries(sort).filter(([k]) => SORTABLE[k])
         .map(([k, dir]) => `t.${SORTABLE[k]} ${Number(dir) < 0 ? 'DESC NULLS LAST' : 'ASC NULLS FIRST'}`);
-    return parts.length ? `ORDER BY ${parts.join(', ')}` : 'ORDER BY t.created_at DESC';
+    // t.id last: rows that tie on everything else keep one order, so pages never overlap.
+    return parts.length ? `ORDER BY ${parts.join(', ')}, t.id DESC` : 'ORDER BY t.created_at DESC, t.id DESC';
 }
 
 async function findMany(filter = {}) {

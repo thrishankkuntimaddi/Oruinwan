@@ -245,12 +245,22 @@ async function getTasks(userId, filters = {}) {
         query.$and.push({ $or: [{ issueKey: rx }, { title: rx }, { description: rx }, { labels: rx }] });
     }
 
-    const tasks = await populateTask(Task.find(query))
-        .sort({ dueDate: 1, priority: -1, createdAt: -1 })
-        .lean();
-    await hydrateTaskUsers(tasks);
-
-    return { tasks: tasks.map(serializeTask) };
+    const { parsePaging, pageOf } = require('./tasks.paging');
+    const paging = parsePaging(filters);
+    // _id last: tasks that tie on everything else keep one order, so pages never overlap.
+    const SORT = { dueDate: 1, priority: -1, createdAt: -1, _id: -1 };
+    if (!paging) {
+        const tasks = await populateTask(Task.find(query)).sort(SORT).lean();
+        await hydrateTaskUsers(tasks);
+        return { tasks: tasks.map(serializeTask) };
+    }
+    const [rows, total] = await Promise.all([
+        populateTask(Task.find(query)).sort(SORT).skip(paging.offset).limit(paging.limit + 1).lean(),
+        Task.countDocuments(query),
+    ]);
+    const page = pageOf(rows, paging, total);
+    await hydrateTaskUsers(page.items);
+    return { tasks: page.items.map(serializeTask), hasMore: page.hasMore, nextCursor: page.nextCursor, total: page.total };
 }
 
 async function getTask(userId, taskId) {

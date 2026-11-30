@@ -37,7 +37,7 @@ describe('tasks repository (SQL)', () => {
         expect(sel.text).toMatch(/task_assignees a WHERE a\.task_id = t\.id AND a\.user_id = \$4/);
         expect(sel.text).toMatch(/t\.parent_task_id IS NULL AND t\.type <> 'subtask'/);
         expect(sel.text).toMatch(/t\.visibility = 'channel' AND t\.channel_id = ANY\(\$7\)/);
-        expect(sel.text).toMatch(/ORDER BY t\.due_date ASC NULLS FIRST, t\.priority DESC NULLS LAST, t\.created_at DESC NULLS LAST LIMIT \$8 OFFSET \$9/);
+        expect(sel.text).toMatch(/ORDER BY t\.due_date ASC NULLS FIRST, t\.priority DESC NULLS LAST, t\.created_at DESC NULLS LAST, t\.id DESC LIMIT \$8 OFFSET \$9/);
         expect(sel.params).toEqual(['w1', 'u1', 'todo', 'u2', '%50\\%\\_off%', 'u1', ['ch1'], 10, 5]);
         // Lean-shaped result with Mongo field names.
         expect(tasks[0]).toMatchObject({ _id: ROW.id, workspace: 'w1', createdBy: 'u1', storyPoints: 3, assignedTo: [], subtasks: [] });
@@ -145,7 +145,7 @@ describe('tasks repository read API', () => {
         await repo.search('w1', 'ACME-7', 5);
         const { text, params } = pool.statements[0];
         expect(text).toMatch(/t\.title ILIKE \$2 OR t\.description ILIKE \$2 OR t\.issue_key ILIKE \$2/);
-        expect(text).toMatch(/ORDER BY t\.updated_at DESC NULLS LAST LIMIT \$3/);
+        expect(text).toMatch(/ORDER BY t\.updated_at DESC NULLS LAST, t\.id DESC LIMIT \$3/);
         expect(params).toEqual(['w1', '%ACME-7%', 5]);
     });
 });

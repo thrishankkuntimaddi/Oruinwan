@@ -23,6 +23,8 @@ jest.mock('../tasks.repository', () => ({
     appendActivity: jest.fn(async () => 'act'),
     hydrateForClient: jest.fn(async (list) => list),
     hydrateUsers: jest.fn(async (list) => list),
+    findMany: jest.fn(async () => []),
+    count: jest.fn(async () => 0),
 }));
 jest.mock('../../../identity', () => ({
     users: {
@@ -240,5 +242,31 @@ describe('task discussion hooks (pg)', () => {
         const { task } = await service.getTask(CAROL, TASK);
         expect(task._id).toBe(TASK);
         expect(discussion.isExplicitParticipant).toHaveBeenLastCalledWith(TASK, CAROL);
+    });
+});
+
+describe('task list pages (pg)', () => {
+    const repo = require('../tasks.repository');
+    test('asks for one row more than the page, skips earlier pages, and counts the total', async () => {
+        repo.findMany.mockResolvedValueOnce([{ _id: 'a' }, { _id: 'b' }, { _id: 'c' }]);
+        repo.count.mockResolvedValueOnce(5);
+        const first = await service.getTasks(ALICE, { workspaceId: WS, limit: 2 });
+        expect(repo.findMany.mock.calls[0][0]).toMatchObject({ workspace: WS, limit: 3, skip: 0 });
+        expect(repo.count.mock.calls[0][0].limit).toBeUndefined();
+        expect(first).toMatchObject({ hasMore: true, total: 5 });
+        expect(first.tasks).toHaveLength(2);
+
+        repo.findMany.mockResolvedValueOnce([{ _id: 'c' }]);
+        repo.count.mockResolvedValueOnce(5);
+        const second = await service.getTasks(ALICE, { workspaceId: WS, limit: 2, cursor: first.nextCursor });
+        expect(repo.findMany.mock.calls[1][0]).toMatchObject({ limit: 3, skip: 2 });
+        expect(second).toMatchObject({ hasMore: false, nextCursor: null });
+    });
+
+    test('without a limit: the whole list, no paging fields', async () => {
+        repo.findMany.mockResolvedValueOnce([{ _id: 'a' }]);
+        const res = await service.getTasks(ALICE, { workspaceId: WS });
+        expect(repo.findMany.mock.calls[0][0].limit).toBeUndefined();
+        expect(res).toEqual({ tasks: [expect.objectContaining({ _id: 'a' })] });
     });
 });

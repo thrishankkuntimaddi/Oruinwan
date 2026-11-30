@@ -192,6 +192,7 @@ export default function MyTasks({ section, children }) {
   const {
     tasks, loading, refreshing, workspaceId, createTask, updateTask, patchTaskLocal, deleteTask, restoreTask,
     permanentlyDeleteTask, handleTransferResponse, requestTransfer, fetchTask,
+    hasMoreTasks, totalTasks, loadingMore, loadMoreTasks, searchAllTasks,
   } = useTasks();
   const { user } = useAuth();
   const { members, channels } = useContacts();
@@ -354,6 +355,20 @@ export default function MyTasks({ section, children }) {
   const openTaskTemplates = guardAction(taskBlock, () => setTemplatesOpen('use'));
 
   /* ── First load only: skeleton. Later refreshes happen silently. ── */
+  // Only some pages are loaded: a search or type filter also asks the server, so it
+  // finds tasks that are not loaded yet (they join the list).
+  const [searchingAll, setSearchingAll] = useState(false);
+  useEffect(() => {
+    if (!hasMoreTasks || (!search.trim() && typeFilter === 'all')) return undefined;
+    let live = true;
+    const timer = setTimeout(async () => {
+      setSearchingAll(true);
+      await searchAllTasks({ q: search, type: typeFilter });
+      if (live) setSearchingAll(false);
+    }, 300);
+    return () => { live = false; clearTimeout(timer); setSearchingAll(false); };
+  }, [search, typeFilter, hasMoreTasks, searchAllTasks]);
+
   if (loading && !reviewsMode) {
     return (
       <div className="tasks-ui" style={{ display: 'flex', height: '100%', overflow: 'hidden', background: 'var(--bg-base)' }}>
@@ -384,6 +399,7 @@ export default function MyTasks({ section, children }) {
   };
 
   const filtered = Boolean(search || channelFilter !== 'all' || priorityFilter !== 'all' || typeFilter !== 'all');
+
 
   return (
     <div className="tasks-ui" style={{ display: 'flex', height: '100%', overflow: 'hidden', background: 'var(--bg-base)', fontFamily: FONT }}>
@@ -591,6 +607,17 @@ export default function MyTasks({ section, children }) {
               </div>
             )}
           </div>
+          {hasMoreTasks && !['workload', 'time'].includes(viewMode) && (
+            <div className="tasks-more" role="status" aria-live="polite"
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', flexWrap: 'wrap', padding: '8px 12px', borderTop: '1px solid var(--border-subtle)', fontSize: '12px', color: 'var(--text-muted)' }}>
+              <span>
+                {searchingAll ? 'Searching all tasks…' : `${tasks.length}${totalTasks != null ? ` of ${totalTasks}` : ''} tasks loaded`}
+              </span>
+              <button type="button" className="gl-btn gl-btn--ghost" onClick={loadMoreTasks} disabled={loadingMore} style={{ minHeight: '32px' }}>
+                {loadingMore ? 'Loading…' : 'Load more'}
+              </button>
+            </div>
+          )}
         </div>
 
         {selectedTask && (

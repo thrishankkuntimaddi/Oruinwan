@@ -6,7 +6,7 @@ import {
 import { TabHeader } from '../../app/TabHeader.jsx';
 import { nav } from '../../app/nav.js';
 import { api, useSession } from '../../data/session.js';
-import { useChannels, useDirectory, useTasks } from '../../data/hooks.js';
+import { loadMoreTasks, useChannels, useDirectory, useTaskPaging, useTasks } from '../../data/hooks.js';
 import { invalidate, setQueryData, useQuery } from '../../data/query.js';
 import { PRIORITY_META, STATUS_META, TASK_PRIORITIES, TASK_TRANSITIONS, TASK_TYPES, TASK_TYPE_META } from '../../data/constants.js';
 import { labelsText, parseLabels } from './labels.js';
@@ -321,6 +321,31 @@ function Board({ tasks, directory }) {
   );
 }
 
+/** Big workspaces load their tasks a page at a time: this adds the next page. */
+function MoreTasks({ loaded }) {
+  const paging = useTaskPaging();
+  const [busy, setBusy] = useState(false);
+  if (!paging.hasMore) return null;
+  const more = async () => {
+    setBusy(true);
+    try {
+      await loadMoreTasks(paging.ws);
+    } catch {
+      toast("Couldn't load more tasks");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex flex-col items-center gap-2 px-4 py-5" data-testid="tasks-more">
+      <p className="text-[13px] text-text-3" role="status">
+        {paging.total != null ? `${loaded} of ${paging.total} tasks loaded` : `${loaded} tasks loaded`}
+      </p>
+      <Button variant="secondary" onClick={more} disabled={busy}>{busy ? 'Loading…' : 'Load more'}</Button>
+    </div>
+  );
+}
+
 export function TasksScreen() {
   const me = useSession((s) => s.user?.id);
   const { data, loading } = useTasks();
@@ -417,6 +442,7 @@ export function TasksScreen() {
             </section>
           ))
         )}
+        {view !== 'trash' && !loading && <MoreTasks loaded={(data || []).length} />}
       </Body>
       <Fab compact icon={Plus} label="New task" onClick={() => setNewMenu(true)} />
       <ActionSheet

@@ -25,6 +25,23 @@ const idOf = (v) => (v && typeof v === 'object' ? String(v._id || v.id || '') : 
 const taskFromPayload = (p) => (p && p.task && typeof p.task === 'object' ? p.task : p);
 
 /** Only the fields the server accepts on PUT /api/v2/tasks/:id, in server values. */
+/** Tasks per page: the list opens fast however big the workspace is; more load on demand. */
+export const TASK_PAGE_SIZE = 200;
+const MAX_REQUEST = 500; // the server's largest page
+
+/** One page of the workspace's tasks: { tasks, hasMore, nextCursor, total }. */
+async function fetchTaskPage(workspaceId, { cursor = null, limit = TASK_PAGE_SIZE, ...filters } = {}) {
+    const params = { workspaceId, includeDeleted: 'true', limit, ...filters };
+    if (cursor) params.cursor = cursor;
+    const { data } = await api.get('/api/v2/tasks', { params });
+    const tasks = data.tasks || [];
+    // A server without pages answers with the whole list.
+    if (data.hasMore === undefined) return { tasks, hasMore: false, nextCursor: null, total: tasks.length };
+    return { tasks, hasMore: !!data.hasMore, nextCursor: data.nextCursor || null, total: data.total ?? null };
+}
+
+const mapTopLevel = (list) => list.map(mapTask).filter((t) => t && !t.isSubtask);
+
 function toUpdatePayload(updates) {
     const out = {};
     const copy = ['title', 'description', 'type', 'dueDate', 'tags', 'labels', 'completionNote', 'blockedReason',
@@ -59,6 +76,11 @@ export const TasksProvider = ({ children }) => {
     const [tasks, setTasks] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    // Paging: { hasMore, nextCursor, total } of what is loaded so far.
+    const [paging, setPaging] = useState({ hasMore: false, nextCursor: null, total: null });
+    const [loadingMore, setLoadingMore] = useState(false);
+    const pagingRef = useRef(paging);
+    pagingRef.current = paging;
     const tasksRef = useRef(tasks);
     tasksRef.current = tasks;
     const fetchTaskRef = useRef(null);
@@ -74,10 +96,17 @@ export const TasksProvider = ({ children }) => {
         }
         if (silent) setRefreshing(true); else setLoading(true);
         try {
-            const response = await api.get('/api/v2/tasks', { params: { workspaceId: wsId, includeDeleted: 'true' } });
-            if (latestWorkspace.current !== wsId) return; // workspace changed meanwhile
-            const mapped = (response.data.tasks || []).map(mapTask).filter((t) => t && !t.isSubtask);
-            setTasks(mapped);
+            // First load: one page. A refresh keeps as many as were already loaded.
+            const want = silent ? Math.max(TASK_PAGE_SIZE, tasksRef.current.length) : TASK_PAGE_SIZE;
+            const collected = [];
+            let page = { hasMore: false, nextCursor: null, total: null };
+            do {
+                page = await fetchTaskPage(wsId, { cursor: page.nextCursor, limit: Math.min(want - collected.length, MAX_REQUEST) });
+                if (latestWorkspace.current !== wsId) return; // workspace changed meanwhile
+                collected.push(...page.tasks);
+            } while (page.hasMore && collected.length < want);
+            setTasks(mapTopLevel(collected));
+            setPaging({ hasMore: page.hasMore, nextCursor: page.nextCursor, total: page.total });
         } catch (error) {
             logger.error("Failed to load tasks:", error);
             if (latestWorkspace.current === wsId) {
@@ -92,9 +121,52 @@ export const TasksProvider = ({ children }) => {
         }
     }, [showToast]);
 
+    /** The next page, merged by id with what is already loaded. */
+    const loadMoreTasks = useCallback(async () => {
+        const wsId = latestWorkspace.current;
+        const { hasMore, nextCursor } = pagingRef.current;
+        if (!wsId || !hasMore || loadingMore) return;
+        setLoadingMore(true);
+        try {
+            const page = await fetchTaskPage(wsId, { cursor: nextCursor });
+            if (latestWorkspace.current !== wsId) return;
+            setTasks((prev) => mapTopLevel(page.tasks).reduce((list, t) => upsertTask(list, t), prev));
+            setPaging({ hasMore: page.hasMore, nextCursor: page.nextCursor, total: page.total });
+        } catch (error) {
+            logger.error("Failed to load more tasks:", error);
+            showToast(taskErrorMessage(error, "Couldn't load more tasks"), "error");
+        } finally {
+            setLoadingMore(false);
+        }
+    }, [loadingMore, showToast]);
+
+    /**
+     * Search every task, not only the loaded pages: matches from the server ({ q, type })
+     * join the list. Does nothing when everything is loaded already (local filtering covers it).
+     */
+    const searchAllTasks = useCallback(async ({ q, type } = {}) => {
+        const wsId = latestWorkspace.current;
+        if (!wsId || !pagingRef.current.hasMore) return 0;
+        const filters = {};
+        if (q && q.trim()) filters.q = q.trim();
+        if (type && type !== 'all') filters.type = type;
+        if (!Object.keys(filters).length) return 0;
+        try {
+            const page = await fetchTaskPage(wsId, { ...filters, limit: MAX_REQUEST });
+            if (latestWorkspace.current !== wsId) return 0;
+            const found = mapTopLevel(page.tasks);
+            setTasks((prev) => found.reduce((list, t) => upsertTask(list, t), prev));
+            return found.length;
+        } catch (error) {
+            logger.error("Task search failed:", error);
+            return 0;
+        }
+    }, []);
+
     // Fetch when the workspace (or signed-in user) changes — not on every route change.
     useEffect(() => {
         setTasks([]);
+        setPaging({ hasMore: false, nextCursor: null, total: null });
         loadTasks();
     }, [workspaceId, currentUserId, loadTasks]);
 
@@ -391,8 +463,14 @@ export const TasksProvider = ({ children }) => {
         handleTransferResponse,
         fetchTask,
         refreshTasks,
+        hasMoreTasks: paging.hasMore,
+        totalTasks: paging.total,
+        loadingMore,
+        loadMoreTasks,
+        searchAllTasks,
     }), [tasks, loading, refreshing, workspaceId, createTask, updateTask, patchTaskLocal, deleteTask,
-        permanentlyDeleteTask, restoreTask, requestTransfer, handleTransferResponse, fetchTask, refreshTasks]);
+        permanentlyDeleteTask, restoreTask, requestTransfer, handleTransferResponse, fetchTask, refreshTasks,
+        paging, loadingMore, loadMoreTasks, searchAllTasks]);
 
     return <TasksContext.Provider value={value}>{children}{blockedDialog}</TasksContext.Provider>;
 };

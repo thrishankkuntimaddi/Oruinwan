@@ -46,7 +46,9 @@ async function getTasks(req, res) {
             type: req.query.type,
             q: req.query.q,
             includeDeleted: req.query.includeDeleted,
-            includeSubtasks: req.query.includeSubtasks
+            includeSubtasks: req.query.includeSubtasks,
+            limit: req.query.limit,
+            cursor: req.query.cursor,
         };
 
         const result = await tasksService.getTasks(userId, filters);

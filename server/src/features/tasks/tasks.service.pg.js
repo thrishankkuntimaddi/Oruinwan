@@ -27,6 +27,7 @@ const { isValidTransition, getAllowedTransitions, validateBlocked } = require('.
 const {
     httpError, isObjectId, idOf, isActiveMember, resolveTaskCompany, canViewTask, emitToTaskAudience, serializeTask,
 } = require('./tasks.shared');
+const { parsePaging, pageOf } = require('./tasks.paging');
 
 const TASK_STATUSES = ['backlog', 'todo', 'in_progress', 'review', 'blocked', 'done', 'cancelled'];
 const TASK_PRIORITIES = ['lowest', 'low', 'medium', 'high', 'highest'];
@@ -130,9 +131,19 @@ function createPgTaskService({ validateWorkspaceMember, getUserChannels, isWorks
         }
         if (typeof type === 'string' && type) filter.type = type;
         if (typeof q === 'string' && q.trim()) filter.search = q.trim().slice(0, MAX_SEARCH);
-        const tasks = await repo.findMany(filter);
-        await repo.hydrateForClient(tasks);
-        return { tasks: tasks.map(serializeTask) };
+        const paging = parsePaging(filters);
+        if (!paging) {
+            const tasks = await repo.findMany(filter);
+            await repo.hydrateForClient(tasks);
+            return { tasks: tasks.map(serializeTask) };
+        }
+        const [rows, total] = await Promise.all([
+            repo.findMany({ ...filter, limit: paging.limit + 1, skip: paging.offset }),
+            repo.count(filter),
+        ]);
+        const page = pageOf(rows, paging, total);
+        await repo.hydrateForClient(page.items);
+        return { tasks: page.items.map(serializeTask), hasMore: page.hasMore, nextCursor: page.nextCursor, total: page.total };
     }
 
     async function getTask(userId, taskId) {

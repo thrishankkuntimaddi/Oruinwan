@@ -1076,6 +1076,20 @@ export const liveAdapter = {
     const data = await api.get('/v2/tasks', { workspaceId: ws });
     return (data.tasks || []).map(mapTask);
   },
+  /**
+   * One page of the workspace's tasks: { tasks, hasMore, nextCursor, total }. Pass
+   * `nextCursor` back as `cursor` for the next page (a server without pages sends all).
+   */
+  async tasksPage(ws, { cursor = null, limit = 200, q, type } = {}) {
+    const params = { workspaceId: ws, limit };
+    if (cursor) params.cursor = cursor;
+    if (q) params.q = q;
+    if (type) params.type = type;
+    const data = await api.get('/v2/tasks', params);
+    const tasks = (data.tasks || []).map(mapTask);
+    if (data.hasMore === undefined) return { tasks, hasMore: false, nextCursor: null, total: tasks.length };
+    return { tasks, hasMore: !!data.hasMore, nextCursor: data.nextCursor || null, total: data.total ?? null };
+  },
   async task(id) {
     const data = await api.get(`/v2/tasks/${id}`);
     return mapTask(data.task || data);

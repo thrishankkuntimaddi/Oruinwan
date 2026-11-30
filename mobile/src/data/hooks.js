@@ -2,7 +2,7 @@
 // invalidate('tasks') refreshes every workspace's task list.
 import { useEffect, useMemo } from 'react';
 import { api, useSession } from './session.js';
-import { useQuery } from './query.js';
+import { useQuery, getQueryData, setQueryData } from './query.js';
 import { activePeople } from '../lib/standing.js';
 import { setMentionNames } from '../../../platform/people/mentions.js';
 
@@ -52,9 +52,60 @@ export function useAssistants() {
   const ws = useWs();
   return useQuery(ws && `assistants:${ws}`, () => api().assistants?.(ws) ?? []);
 }
+export const TASK_PAGE_SIZE = 200;
+const MAX_TASK_REQUEST = 500;
+// Not under the 'tasks' prefix, so invalidate('tasks') leaves it to the list's own fetch.
+const pagingKey = (ws) => `taskpaging:${ws}`;
+const NO_PAGING = { hasMore: false, nextCursor: null, total: null };
+
+/**
+ * The workspace's tasks, a page at a time: the first load is one page, a refresh keeps
+ * as many as were loaded. `loadMoreTasks(ws)` adds the next page; `useTaskPaging()` says
+ * whether there is one.
+ */
+export async function fetchTaskPages(ws) {
+  const a = api();
+  if (!a.tasksPage) return a.tasks(ws);
+  const want = Math.max(TASK_PAGE_SIZE, (getQueryData(`tasks:${ws}`) || []).length);
+  const collected = [];
+  let page = { ...NO_PAGING };
+  do {
+    page = await a.tasksPage(ws, { cursor: page.nextCursor, limit: Math.min(want - collected.length, MAX_TASK_REQUEST) });
+    collected.push(...page.tasks);
+  } while (page.hasMore && collected.length < want);
+  setQueryData(pagingKey(ws), { hasMore: page.hasMore, nextCursor: page.nextCursor, total: page.total });
+  return collected;
+}
+
+const mergeById = (list, more) => {
+  const seen = new Map((list || []).map((t, i) => [t.id, i]));
+  const out = [...(list || [])];
+  for (const t of more) {
+    if (seen.has(t.id)) out[seen.get(t.id)] = t;
+    else out.push(t);
+  }
+  return out;
+};
+
+export async function loadMoreTasks(ws) {
+  const paging = getQueryData(pagingKey(ws)) || NO_PAGING;
+  if (!ws || !paging.hasMore || !api().tasksPage) return 0;
+  const page = await api().tasksPage(ws, { cursor: paging.nextCursor, limit: TASK_PAGE_SIZE });
+  setQueryData(`tasks:${ws}`, (list) => mergeById(list, page.tasks));
+  setQueryData(pagingKey(ws), { hasMore: page.hasMore, nextCursor: page.nextCursor, total: page.total });
+  return page.tasks.length;
+}
+
 export function useTasks() {
   const ws = useWs();
-  return useQuery(ws && `tasks:${ws}`, () => api().tasks(ws));
+  return useQuery(ws && `tasks:${ws}`, () => fetchTaskPages(ws));
+}
+
+/** { hasMore, nextCursor, total } of the loaded task pages. */
+export function useTaskPaging() {
+  const ws = useWs();
+  const { data } = useQuery(ws && pagingKey(ws), null, { enabled: false });
+  return { ...NO_PAGING, ...(data || {}), ws };
 }
 export function useNotes() {
   const ws = useWs();

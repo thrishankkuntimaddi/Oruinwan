@@ -202,6 +202,43 @@ describe('getTasks (B5, contract 3)', () => {
     });
 });
 
+describe('task list pages', () => {
+    const chainOf = (rows) => {
+        const c = { populate: () => c, sort: jest.fn(() => c), skip: jest.fn(() => c), limit: jest.fn(() => c), lean: async () => rows };
+        return c;
+    };
+
+    it('without a limit the whole list comes back, as before', async () => {
+        const res = await service.getTasks(ALICE, { workspaceId: WS });
+        expect(res.hasMore).toBeUndefined();
+        expect(Array.isArray(res.tasks)).toBe(true);
+    });
+
+    it('a page has hasMore, a cursor for the next page and the total', async () => {
+        const rows = [1, 2, 3].map((i) => ({ _id: `t${i}`, title: `T${i}`, workspace: WS, assignedTo: [], createdBy: ALICE }));
+        const c = chainOf(rows);
+        Task.find.mockReturnValueOnce(c);
+        Task.countDocuments = jest.fn().mockResolvedValue(7);
+        const first = await service.getTasks(ALICE, { workspaceId: WS, limit: '2' });
+        expect(c.limit).toHaveBeenCalledWith(3);
+        expect(c.skip).toHaveBeenCalledWith(0);
+        expect(first).toMatchObject({ hasMore: true, total: 7 });
+        expect(first.tasks).toHaveLength(2);
+
+        const c2 = chainOf(rows.slice(0, 1));
+        Task.find.mockReturnValueOnce(c2);
+        const second = await service.getTasks(ALICE, { workspaceId: WS, limit: '2', cursor: first.nextCursor });
+        expect(c2.skip).toHaveBeenCalledWith(2);
+        expect(second).toMatchObject({ hasMore: false, nextCursor: null });
+    });
+
+    it('refuses a bad limit or cursor', async () => {
+        await expect(service.getTasks(ALICE, { workspaceId: WS, limit: '0' })).rejects.toMatchObject({ statusCode: 400 });
+        await expect(service.getTasks(ALICE, { workspaceId: WS, limit: '10', cursor: 'nope' })).rejects.toMatchObject({ statusCode: 400 });
+        await expect(service.getTasks(ALICE, { workspaceId: WS, cursor: 'bzox' })).rejects.toMatchObject({ statusCode: 400 });
+    });
+});
+
 describe('tickets: type and search', () => {
     it('filters the list by type and by a ticket key or words', async () => {
         await service.getTasks(ALICE, { workspaceId: WS, type: 'bug', q: 'ACME-1' });
