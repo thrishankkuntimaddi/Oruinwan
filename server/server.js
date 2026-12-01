@@ -159,6 +159,8 @@ logger.info('🛡️ Input sanitization enabled');
 // (src/features/auth/authRateLimits.js).
 const { authLimiter, credentialLimiter, refreshLimiter } = require('./src/features/auth/authRateLimits').createAuthLimiters();
 app.use("/api/auth", authLimiter, credentialLimiter, refreshLimiter);
+// A ceiling on the whole API, far above real use (per person, else per IP; production only).
+app.use('/api', require('./src/shared/middleware/apiRateLimit').apiRateLimit());
 // Every sign-in is recorded and counted under a device id, made here when the client sent none.
 app.use("/api/auth", require('./src/features/devices/devices.service').assignDeviceId);
 

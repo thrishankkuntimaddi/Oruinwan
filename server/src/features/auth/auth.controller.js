@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const { isEmail, emailDomain } = require('../../shared/utils/email');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 // Identity lives in PostgreSQL; userDocs returns a mutable user document with save() (see identity/queries/auth.js).
@@ -125,7 +126,7 @@ async function joinWorkspacesOnSignup(user, workspacesToJoin, companyId) {
  */
 async function companyForNewEmail(emailLower) {
   const byList = await companyByAllowedEmail(emailLower);
-  const domain = (emailLower.match(/@(.+)$/) || [])[1];
+  const domain = emailDomain(emailLower);
   const company = byList || (domain ? await companyForAutoJoin(domain) : null);
   if (!company) return null;
   return {
@@ -191,8 +192,7 @@ exports.signup = async (req, res) => {
 
     
     const extractDomain = (email) => {
-      const match = email.match(/@(.+)$/);
-      return match ? match[1].toLowerCase() : null;
+      return emailDomain(email);
     };
 
     
@@ -427,8 +427,7 @@ exports.login = async (req, res) => {
     
 
     
-    const matchDomain = email.match(/@(.+)$/);
-    const domain = matchDomain ? matchDomain[1].toLowerCase() : null;
+    const domain = emailDomain(email);
 
 
     
@@ -511,7 +510,7 @@ exports.login = async (req, res) => {
     
     if (user.deactivatedAt) {
       
-      const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const otpCode = String(require('crypto').randomInt(100000, 1000000)); // unpredictable, unlike Math.random()
 
       
       if (!user.otpCodes) {
@@ -2024,8 +2023,7 @@ exports.addEmail = async (req, res) => {
     }
 
     
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    if (!isEmail(email)) {
       return res.status(400).json({ message: "Invalid email format" });
     }
 

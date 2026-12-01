@@ -1,4 +1,5 @@
 const logger = require('./logger');
+const { emailDomain } = require('../src/shared/utils/email');
 const dns = require("dns").promises;
 const crypto = require("crypto");
 
@@ -50,8 +51,7 @@ exports.verifyDomainTXT = async (domain, expectedToken) => {
 };
 
 exports.extractDomain = (email) => {
-    const match = email.match(/@(.+)$/);
-    return match ? match[1].toLowerCase() : null;
+    return emailDomain(email);
 };
 
 exports.emailMatchesDomain = (email, companyDomain) => {

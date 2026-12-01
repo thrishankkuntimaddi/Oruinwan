@@ -1,4 +1,5 @@
 const axios = require('axios');
+const publicAgents = require('../../shared/net/publicAgents');
 const crypto = require('crypto');
 const Webhook = require('./webhook.model');
 const logger = require('../../../utils/logger');
@@ -79,6 +80,9 @@ async function _sendWithRetry(hook, payload, attempt = 0) {
     const response = await axios.post(hook.url, payload, {
       timeout: 8000,
       maxRedirects: 0,
+      // Connects only to public addresses, so a re-resolved name can't point inside (rebinding).
+      httpAgent: publicAgents.httpAgent,
+      httpsAgent: publicAgents.httpsAgent,
       headers: {
         'Content-Type': 'application/json',
         'X-Oruinwan-Event': payload.event,
@@ -175,6 +179,9 @@ async function sendTest(hook, { triggeredBy } = {}) {
     const response = await axios.post(hook.url, body, {
       timeout: 8000,
       maxRedirects: 0,
+      // Connects only to public addresses, so a re-resolved name can't point inside (rebinding).
+      httpAgent: publicAgents.httpAgent,
+      httpsAgent: publicAgents.httpsAgent,
       validateStatus: () => true,
       headers: _headers(payload.event, signature, String(hook._id))
     });

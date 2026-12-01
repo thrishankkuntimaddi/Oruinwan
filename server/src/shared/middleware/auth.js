@@ -3,6 +3,26 @@ const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const identity = require("../../identity");
 
+/**
+ * CSRF guard for cookie-only authentication: a state-changing request whose Origin (or, without
+ * one, Referer) is a site other than ours. Browsers always send Origin on cross-site POSTs;
+ * requests with neither header (native apps, servers) are not browser forgeries.
+ */
+function crossSiteCookieWrite(req) {
+  const method = String(req.method || 'GET').toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return false;
+  const get = (h) => (typeof req.get === 'function' ? req.get(h) : req.headers?.[h.toLowerCase()]);
+  const { originOf, isAllowedOrigin } = require('../allowedOrigins');
+  const raw = get('origin');
+  if (raw === 'null') return true; // sandboxed frames and data: pages
+  const origin = raw ? originOf(raw) : (get('referer') ? originOf(get('referer')) : null);
+  if (!raw && !get('referer')) return false;
+  if (!origin) return true;
+  if (isAllowedOrigin(origin)) return false;
+  // Pages this server hosts itself (the web app and /m/ on the same host).
+  try { return new URL(origin).host !== String(get('host') || ''); } catch { return true; }
+}
+
 module.exports = async function requireAuth(req, res, next) {
   try {
     let accessToken;
@@ -78,6 +98,11 @@ module.exports = async function requireAuth(req, res, next) {
 
     
     if (refreshToken) {
+      // The cookie is sent by the browser on its own (SameSite=None in production), so a
+      // request it alone authenticates must come from our own pages when it changes anything.
+      if (crossSiteCookieWrite(req)) {
+        return res.status(403).json({ message: 'This request came from another site', code: 'CROSS_SITE_REQUEST' });
+      }
       try {
         const _decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
 
@@ -145,3 +170,5 @@ module.exports = async function requireAuth(req, res, next) {
     return res.status(500).json({ message: "Server error" });
   }
 };
+
+module.exports.crossSiteCookieWrite = crossSiteCookieWrite;

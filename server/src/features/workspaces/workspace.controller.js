@@ -1,4 +1,5 @@
 const logger = require('../../../utils/logger');
+const { isEmail } = require('../../shared/utils/email');
 const identity = require("../../identity");
 const wsQueries = require("../../identity/queries/workspaces");
 const { hydrate, USER_MIN } = require("../../identity/hydrate");
@@ -57,7 +58,8 @@ function stripMethods(ws) {
  * Returns '' when nothing usable is left.
  */
 function projectChannelName(project) {
-  return String(project || '')
+  // Bounded first: the trim patterns below backtrack on long runs of - and _.
+  return String(project || '').slice(0, 200)
     .toLowerCase()
     .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9_-]+/g, '-')
@@ -444,7 +446,7 @@ exports.inviteToWorkspace = async (req, res) => {
       const emailList = [...new Set(
         (Array.isArray(emails) ? emails : String(emails).split(','))
           .map(e => String(e).trim().toLowerCase())
-          .filter(e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))
+          .filter(e => isEmail(e))
       )];
       if (emailList.length === 0) {
         return res.status(400).json({ message: "Provide at least one valid email address" });

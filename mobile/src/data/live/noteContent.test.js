@@ -18,3 +18,11 @@ describe('noteContentToHtml', () => {
     expect(noteContentToHtml(undefined)).toBe('');
   });
 });
+
+describe('noteContentToHtml escaping', () => {
+  it('an image address cannot break out of its attribute', () => {
+    const html = noteContentToHtml(JSON.stringify([{ type: 'image', content: 'x" onerror="alert(1)' }]));
+    expect(html).not.toContain('" onerror="');
+    expect(html).toContain('&quot;');
+  });
+});

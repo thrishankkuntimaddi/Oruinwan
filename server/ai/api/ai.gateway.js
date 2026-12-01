@@ -10,7 +10,7 @@ function getModel(modelName = 'gemini-1.5-flash') {
       console.warn('[AI Gateway] ⚠️  No Gemini API key — AI features will use fallback responses.');
     }
     _genAI = new GoogleGenerativeAI(apiKey);
-    console.log(`✅ [AI Gateway] Initialised with API Key (length: ${apiKey.length})`);
+    console.log("✅ [AI Gateway] Initialised");
   }
   return _genAI.getGenerativeModel({ model: modelName });
 }

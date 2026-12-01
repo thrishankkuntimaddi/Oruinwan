@@ -44,7 +44,7 @@ function createClient({ baseUrl, email, apiToken }) {
   async function request(method, path, { data, params } = {}) {
     try {
       await require('../connectors/http').assertPublicTarget(`${base}${path}`);
-      const res = await axios({ method, url: `${base}${path}`, auth, data, params, timeout: 10_000, maxRedirects: 0, headers: { Accept: 'application/json', 'Content-Type': 'application/json' } });
+      const res = await axios({ method, url: `${base}${path}`, auth, data, params, timeout: 10_000, maxRedirects: 0, httpAgent: require('../../../shared/net/publicAgents').httpAgent, httpsAgent: require('../../../shared/net/publicAgents').httpsAgent, headers: { Accept: 'application/json', 'Content-Type': 'application/json' } });
       return res.data;
     } catch (err) {
       throw mapError(err);
