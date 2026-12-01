@@ -314,7 +314,8 @@ function mapTask(t) {
   };
 }
 
-const escHtml = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// Quotes too: the result is also used inside attributes (src="...").
+const escHtml = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 /**
  * Notes written on the web are stored as a JSON list of blocks; the phone edits HTML. Turn blocks
