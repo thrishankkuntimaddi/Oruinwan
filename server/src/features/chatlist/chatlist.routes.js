@@ -2,11 +2,10 @@ const logger = require('../../../utils/logger');
 const express = require("express");
 const router = express.Router();
 const requireAuth = require("../../shared/middleware/auth");
-const { getChatList, resetUnread } = require("./chatlist.controller");
+const { resetUnread } = require("./chatlist.controller");
 const channelCtrl = require("../channels/channel.controller");
 const { discoverablePeople } = require("../auth/privacy.service");
 
-router.get("/list", requireAuth, getChatList);
 router.post("/reset-unread", requireAuth, resetUnread);
 
 router.get("/channels", requireAuth, channelCtrl.getMyChannels);
