@@ -482,9 +482,17 @@ export const workAdapter = {
     const data = await api.get(`/v2/tasks/${id}`);
     return mapPlanningTask(data.task || data);
   },
-  /** Every task (subtasks included) with planning fields, for sprints, milestones, timeline. */
-  async planningTasks(ws) {
-    const data = await api.get('/v2/tasks', { workspaceId: ws, includeSubtasks: 'true' });
+  /**
+   * Tasks (subtasks included) with planning fields. With no filter: every task, for milestones
+   * and the timeline. { sprintId }: one sprint's tasks (the sprint board, however big the
+   * workspace). { q, limit }: tasks matching a search (picking tasks to add to a sprint).
+   */
+  async planningTasks(ws, { sprintId, q, limit } = {}) {
+    const params = { workspaceId: ws, includeSubtasks: 'true' };
+    if (sprintId) params.sprintId = sprintId;
+    if (q && q.trim()) params.q = q.trim();
+    if (sprintId || limit) params.limit = Math.min(limit || 500, 500);
+    const data = await api.get('/v2/tasks', params);
     return (data.tasks || []).map(mapPlanningTask);
   },
   /** Subtasks start as To do; assigned to the author so they can tick them off. */
