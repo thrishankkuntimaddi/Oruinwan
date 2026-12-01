@@ -121,6 +121,8 @@ if (process.env.NODE_ENV === 'production') {
 const { captureRawBody } = require('./src/features/integrations/webhook.verify');
 app.use(express.json({ limit: '50mb', verify: captureRawBody }));
 app.use(express.urlencoded({ limit: '50mb', extended: true, verify: captureRawBody }));
+// A body with MongoDB operator keys ({"$ne": null}) never reaches a handler.
+app.use(require('./src/shared/middleware/rejectOperatorKeys'));
 app.use(cookieParser());
 app.use(require('./src/shared/middleware/securityHeaders').securityHeaders());
 
