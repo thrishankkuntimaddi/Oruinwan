@@ -257,6 +257,25 @@ describe('live page and file rooms need an active membership', () => {
     expect(socket.join).not.toHaveBeenCalledWith(`knowledge:${PAGE}`);
   });
 
+  it('a restricted file\'s room is only for its owner, the people it is shared with and admins', async () => {
+    const OTHER = '64b0000000000000000000f9';
+    const restricted = (permissions) => q({ _id: FILE, workspaceId: WS, access: 'restricted', createdBy: OTHER, permissions });
+    identity.workspaces.findById.mockResolvedValue(activeIn(USER, OTHER));
+    WorkspaceFile.findById.mockReturnValue(restricted([]));
+    await handlers['file:join']({ fileId: FILE });
+    expect(socket.join).not.toHaveBeenCalledWith(`file:${FILE}`);
+
+    WorkspaceFile.findById.mockReturnValue(restricted([{ user: USER, role: 'view' }]));
+    await handlers['file:join']({ fileId: FILE });
+    expect(socket.join).toHaveBeenCalledWith(`file:${FILE}`);
+
+    socket.join.mockClear();
+    identity.workspaces.findById.mockResolvedValue({ _id: WS, members: [{ user: USER, status: 'active', role: 'admin' }] });
+    WorkspaceFile.findById.mockReturnValue(restricted([]));
+    await handlers['file:join']({ fileId: FILE });
+    expect(socket.join).toHaveBeenCalledWith(`file:${FILE}`);
+  });
+
   it('leaving a room you are not in announces nothing', () => {
     handlers['file:leave']({ fileId: FILE });
     handlers['knowledge:leave']();

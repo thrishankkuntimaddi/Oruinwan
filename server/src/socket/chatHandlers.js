@@ -460,10 +460,14 @@ module.exports = function registerChatHandlers(io, socket) {
     try {
       if (!fileId) return;
       const WorkspaceFile = require("../features/files/WorkspaceFile");
-      const file = await WorkspaceFile.findById(fileId).select("workspaceId").lean();
-      if (!file) return;
+      const file = await WorkspaceFile.findById(fileId).select("workspaceId createdBy permissions access isDeleted").lean();
+      if (!file || file.isDeleted) return;
       const ws = await identity.workspaces.findById(file.workspaceId);
       if (!isWorkspaceMember(ws, userId)) return;
+      // A restricted file's room (its updates, who is viewing) is only for those who may see it.
+      const me = ws.members.find((m) => sameId(extractMemberId(m), userId));
+      const isAdmin = me?.role === 'owner' || me?.role === 'admin';
+      if (!require("../features/files/files.service").canSee(file, userId, isAdmin)) return;
       socket.join(`file:${fileId}`);
       socket.to(`file:${fileId}`).emit("file:presence", {
         fileId,

@@ -590,6 +590,7 @@ module.exports = {
     loadFileForMember,
     assertWorkspaceMember,
     assertAccess,
+    canSee,
     roleOf,
     normaliseTags,
 };

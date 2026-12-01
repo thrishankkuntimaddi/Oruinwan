@@ -20,7 +20,7 @@ beforeAll((done) => {
     app.use('/api/chat', require('../chatlist.routes'));
     server = http.createServer(app).listen(0, () => { base = `http://127.0.0.1:${server.address().port}`; done(); });
 });
-afterAll((done) => server.close(done));
+afterAll((done) => { server.close(done); });
 
 test.each([
     ['GET', '/api/chat/channels/public'],

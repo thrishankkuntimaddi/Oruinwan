@@ -39,9 +39,20 @@ async function makeTask(req, res) {
     }
 }
 
+/**
+ * A change to a file, to the people who may see it: the whole workspace for an ordinary file;
+ * for a restricted one only its owner, the people it is shared with and the file's own room
+ * (which only they can join), so its name and sharing list never reach everyone else.
+ */
 function emitFileEvent(req, event, file, extra = {}) {
     if (!req.io || !file) return;
-    const rooms = [`workspace:${file.workspaceId}`, `file:${file._id}`];
+    const rooms = [`file:${file._id}`];
+    if (file.access === 'restricted') {
+        const people = new Set([file.createdBy, ...(file.permissions || []).map((p) => p.user)].map((u) => String(u?._id || u || '')).filter(Boolean));
+        for (const id of people) rooms.push(`user:${id}`);
+    } else {
+        rooms.push(`workspace:${file.workspaceId}`);
+    }
     req.io.to(rooms).emit(event, { file, ...extra });
 }
 
