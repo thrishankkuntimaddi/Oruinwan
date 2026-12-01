@@ -40,10 +40,11 @@ const normaliseEditorHtml = (html) =>
     .replace(/<(div|p)[^>]*>/gi, '<br>')
     .replace(/<\/(div|p)>/gi, '');
 
+// Plain text of some HTML. Parsed into an inert document: a detached <div> in this page would
+// still load <img src> and run its onerror handler.
 const stripTags = (html) => {
-  const tmp = document.createElement("DIV");
-  tmp.innerHTML = html;
-  return tmp.textContent || tmp.innerText || "";
+  const doc = new DOMParser().parseFromString(String(html || ''), "text/html");
+  return doc.body.textContent || "";
 };
 
 const toolbarBtnStyle = (active = false) => ({
