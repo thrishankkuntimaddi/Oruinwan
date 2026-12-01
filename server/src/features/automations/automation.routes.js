@@ -1,4 +1,5 @@
 const express  = require('express');
+const { safeErrorMessage } = require('../../shared/utils/httpError');
 const router   = express.Router();
 const logger   = require('../../../utils/logger');
 const service  = require('./automation.service');
@@ -68,7 +69,7 @@ router.post('/:id/run', async (req, res) => {
         res.status(dryRun ? 200 : 201).json({ run });
     } catch (err) {
         logger.error('[AutomationRoutes] POST /:id/run error:', err.message);
-        res.status(err.statusCode || 500).json({ message: err.message });
+        res.status(err.statusCode || 500).json({ message: safeErrorMessage(err) });
     }
 });
 
@@ -82,7 +83,7 @@ router.get('/:id/runs', async (req, res) => {
         res.json({ runs });
     } catch (err) {
         logger.error('[AutomationRoutes] GET /:id/runs error:', err.message);
-        res.status(err.statusCode || 500).json({ message: err.message });
+        res.status(err.statusCode || 500).json({ message: safeErrorMessage(err) });
     }
 });
 
@@ -103,7 +104,7 @@ router.post('/', async (req, res) => {
         res.status(201).json({ automation });
     } catch (err) {
         logger.error('[AutomationRoutes] POST / error:', err.message);
-        res.status(err.statusCode || 500).json({ message: err.message });
+        res.status(err.statusCode || 500).json({ message: safeErrorMessage(err) });
     }
 });
 
@@ -121,7 +122,7 @@ router.get('/', async (req, res) => {
         res.json(result);
     } catch (err) {
         logger.error('[AutomationRoutes] GET / error:', err.message);
-        res.status(err.statusCode || 500).json({ message: err.message });
+        res.status(err.statusCode || 500).json({ message: safeErrorMessage(err) });
     }
 });
 
@@ -136,7 +137,7 @@ router.get('/:id', async (req, res) => {
         res.json({ automation });
     } catch (err) {
         logger.error('[AutomationRoutes] GET /:id error:', err.message);
-        res.status(err.statusCode || 500).json({ message: err.message });
+        res.status(err.statusCode || 500).json({ message: safeErrorMessage(err) });
     }
 });
 
@@ -152,7 +153,7 @@ router.patch('/:id', async (req, res) => {
         res.json({ automation });
     } catch (err) {
         logger.error('[AutomationRoutes] PATCH /:id error:', err.message);
-        res.status(err.statusCode || 500).json({ message: err.message });
+        res.status(err.statusCode || 500).json({ message: safeErrorMessage(err) });
     }
 });
 
@@ -168,7 +169,7 @@ router.delete('/:id', async (req, res) => {
         res.json({ message: 'Automation deleted' });
     } catch (err) {
         logger.error('[AutomationRoutes] DELETE /:id error:', err.message);
-        res.status(err.statusCode || 500).json({ message: err.message });
+        res.status(err.statusCode || 500).json({ message: safeErrorMessage(err) });
     }
 });
 

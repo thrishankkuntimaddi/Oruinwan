@@ -1,4 +1,5 @@
 const express = require('express');
+const { safeErrorMessage } = require('../../shared/utils/httpError');
 const router = express.Router();
 const requireAuth = require('../../shared/middleware/auth');
 const service = require('./sprints.service');
@@ -6,7 +7,7 @@ const service = require('./sprints.service');
 router.use(requireAuth);
 
 function handleError(res, err) {
-    return res.status(err.statusCode || 500).json({ message: err.message || 'Internal server error' });
+    return res.status(err.statusCode || 500).json({ message: safeErrorMessage(err) });
 }
 
 router.get('/', async (req, res) => {
