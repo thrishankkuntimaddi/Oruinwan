@@ -119,8 +119,19 @@ if (process.env.NODE_ENV === 'production') {
 // Incoming integration webhooks are HMAC-signed over the exact request bytes,
 // so the raw body is kept for /api/v2/integrations/webhook/* only.
 const { captureRawBody } = require('./src/features/integrations/webhook.verify');
-app.use(express.json({ limit: '50mb', verify: captureRawBody }));
-app.use(express.urlencoded({ limit: '50mb', extended: true, verify: captureRawBody }));
+// Bodies are parsed into memory: 5 MB is ample for every request except documents that can
+// carry embedded images or whole workspaces (notes, knowledge pages, whiteboards, design
+// reviews, meeting notes, imports and backups) and company registration (its verification
+// document travels inside the JSON), which keep 50 MB.
+const LARGE_BODY = /^\/api\/(v2\/(notes|knowledge|design-reviews|meetings|collaboration|backup)|workspace-os|companies\/register)(\/|$)/;
+const parsers = (limit) => [
+    express.json({ limit, verify: captureRawBody }),
+    express.urlencoded({ limit, extended: true, verify: captureRawBody }),
+];
+const [jsonSmall, formSmall] = parsers('5mb');
+const [jsonLarge, formLarge] = parsers('50mb');
+app.use((req, res, next) => (LARGE_BODY.test(req.path) ? jsonLarge : jsonSmall)(req, res, next));
+app.use((req, res, next) => (LARGE_BODY.test(req.path) ? formLarge : formSmall)(req, res, next));
 // A body with MongoDB operator keys ({"$ne": null}) never reaches a handler.
 app.use(require('./src/shared/middleware/rejectOperatorKeys'));
 app.use(cookieParser());
