@@ -204,6 +204,7 @@ function buildWhere(f = {}) {
     if (f.milestoneId) where.push(`t.milestone_id = ${p(str(f.milestoneId))}`);
     if (f.channel) where.push(`t.channel_id = ${p(str(f.channel))}`);
     if (f.dueBefore) where.push(`t.due_date <= ${p(date(f.dueBefore))}`);
+    if (f.hasDue) where.push('t.due_date IS NOT NULL');
     if (f.dueAfter) where.push(`t.due_date >= ${p(date(f.dueAfter))}`);
     if (f.search) {
         const like = p(`%${String(f.search).replace(/[%_\\]/g, '\\$&')}%`);

@@ -1,4 +1,5 @@
 const { clampLimit } = require('../../shared/utils/clampLimit');
+const { safeErrorMessage } = require('../../shared/utils/httpError');
 const logger = require('../../../utils/logger');
 const { emitAboutMessage } = require('../conversations/conversationRooms');
 const messagesService = require('./messages.service');
@@ -853,7 +854,7 @@ exports.getSmartReplies = async (req, res) => {
         );
         return res.json({ suggestions });
     } catch (err) {
-        return res.status(500).json({ message: 'AI suggestions unavailable', error: err.message });
+        return res.status(500).json({ message: 'AI suggestions unavailable', error: safeErrorMessage(err, 500) });
     }
 };
 

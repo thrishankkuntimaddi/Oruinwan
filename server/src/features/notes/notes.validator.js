@@ -119,6 +119,9 @@ function validateShareNote(data) {
     if (!Array.isArray(data.userIds) || (data.userIds.length === 0 && data.allowEditing === undefined)) {
         errors.push('userIds must be a non-empty array');
     }
+    if (Array.isArray(data.userIds) && data.userIds.length > 200) {
+        errors.push('Share with at most 200 people at a time');
+    }
     if (data.allowEditing !== undefined && typeof data.allowEditing !== 'boolean') {
         errors.push('allowEditing must be a boolean');
     }

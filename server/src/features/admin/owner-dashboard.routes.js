@@ -1,4 +1,5 @@
 const { clampLimit } = require('../../shared/utils/clampLimit');
+const { safeErrorMessage } = require('../../shared/utils/httpError');
 const logger = require('../../../utils/logger');
 const { replicaRead } = require('../../shared/db');
 const express = require('express');
@@ -77,7 +78,7 @@ router.get('/overview', requireAuth, requireOwner, async (req, res) => {
         });
     } catch (error) {
         logger.error('Owner Dashboard Overview Error:', error);
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: 'Server error', error: safeErrorMessage(error, 500) });
     }
 });
 
@@ -255,7 +256,7 @@ router.get('/active-sessions', requireAuth, requireOwner, async (req, res) => {
         res.json({ sessions: formattedSessions });
     } catch (error) {
         logger.error('Active Sessions Error:', error);
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: 'Server error', error: safeErrorMessage(error, 500) });
     }
 });
 
@@ -338,7 +339,7 @@ router.get('/security-events', requireAuth, requireOwner, async (req, res) => {
         res.json({ events: formattedEvents });
     } catch (error) {
         logger.error('Security Events Error:', error);
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: 'Server error', error: safeErrorMessage(error, 500) });
     }
 });
 
@@ -357,7 +358,7 @@ router.get('/invoices', requireFlag('billing'), requireAuth, requireOwner, async
         res.json({ invoices });
     } catch (error) {
         logger.error('Invoices Error:', error);
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: 'Server error', error: safeErrorMessage(error, 500) });
     }
 });
 
@@ -374,7 +375,7 @@ router.get('/payment-methods', requireFlag('billing'), requireAuth, requireOwner
         res.json({ paymentMethod: latestInvoice?.paymentMethod?.last4 ? latestInvoice.paymentMethod : null });
     } catch (error) {
         logger.error('Payment Methods Error:', error);
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: 'Server error', error: safeErrorMessage(error, 500) });
     }
 });
 
@@ -463,7 +464,7 @@ router.get('/analytics', requireAuth, requireOwner, async (req, res) => {
         });
     } catch (error) {
         logger.error('Owner Dashboard Analytics Error:', error);
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: 'Server error', error: safeErrorMessage(error, 500) });
     }
 });
 

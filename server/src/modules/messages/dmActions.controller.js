@@ -1,9 +1,10 @@
 const DMSession = require('../../../models/DMSession');
+const { safeErrorMessage } = require('../../shared/utils/httpError');
 const mongoose = require('mongoose');
 const groupDM = require('./groupDM.service');
 
 const ioOf = (req) => req.io || req.app?.get?.('io') || null;
-const sendError = (res, err) => res.status(err.status || 500).json({ message: err.message, ...(err.code ? { code: err.code } : {}) });
+const sendError = (res, err) => res.status(err.status || 500).json({ message: safeErrorMessage(err), ...(err.code ? { code: err.code } : {}) });
 
 async function getSessionAsParticipant(dmId, userId) {
     if (!mongoose.isValidObjectId(String(dmId))) throw Object.assign(new Error('DM session not found'), { status: 404 });
@@ -31,7 +32,7 @@ exports.getDMStatus = async (req, res) => {
 
         return res.json({ isMuted, isBlocked, isBlockedByOther, isGroup: !!session.isGroup });
     } catch (err) {
-        return res.status(err.status || 500).json({ message: err.message });
+        return res.status(err.status || 500).json({ message: safeErrorMessage(err) });
     }
 };
 
@@ -49,7 +50,7 @@ exports.clearDMChat = async (req, res) => {
 
         return res.json({ success: true, clearedAt: new Date() });
     } catch (err) {
-        return res.status(err.status || 500).json({ message: err.message });
+        return res.status(err.status || 500).json({ message: safeErrorMessage(err) });
     }
 };
 
@@ -72,7 +73,7 @@ exports.deleteDMChat = async (req, res) => {
 
         return res.json({ success: true });
     } catch (err) {
-        return res.status(err.status || 500).json({ message: err.message });
+        return res.status(err.status || 500).json({ message: safeErrorMessage(err) });
     }
 };
 
@@ -93,7 +94,7 @@ exports.blockUser = async (req, res) => {
 
         return res.json({ success: true, isBlocked: true });
     } catch (err) {
-        return res.status(err.status || 500).json({ message: err.message });
+        return res.status(err.status || 500).json({ message: safeErrorMessage(err) });
     }
 };
 
@@ -109,7 +110,7 @@ exports.unblockUser = async (req, res) => {
 
         return res.json({ success: true, isBlocked: false });
     } catch (err) {
-        return res.status(err.status || 500).json({ message: err.message });
+        return res.status(err.status || 500).json({ message: safeErrorMessage(err) });
     }
 };
 
@@ -129,7 +130,7 @@ exports.muteDM = async (req, res) => {
 
         return res.json({ success: true, isMuted: true });
     } catch (err) {
-        return res.status(err.status || 500).json({ message: err.message });
+        return res.status(err.status || 500).json({ message: safeErrorMessage(err) });
     }
 };
 
@@ -145,7 +146,7 @@ exports.unmuteDM = async (req, res) => {
 
         return res.json({ success: true, isMuted: false });
     } catch (err) {
-        return res.status(err.status || 500).json({ message: err.message });
+        return res.status(err.status || 500).json({ message: safeErrorMessage(err) });
     }
 };
 

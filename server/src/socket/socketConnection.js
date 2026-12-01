@@ -14,8 +14,33 @@ const dmRoomsOf = (rooms) => [...(rooms || [])].filter((r) => typeof r === 'stri
  */
 function emitStatusChanged(io, companyId, dmRooms, payload) {
   const rooms = [...dmRooms];
-  if (companyId) rooms.push(`company_${companyId}`);
+  if (companyId && companyRoomIsSmall(companyId)) rooms.push(`company_${companyId}`);
   if (rooms.length > 0) io.to(rooms).emit('user-status-changed', payload);
+}
+
+/**
+ * Up to PRESENCE_COMPANY_ROOM_MAX people (default 1000), every status change goes to the whole
+ * company, so everyone's lists show live dots. Above that, telling everyone about everyone grows
+ * with the square of the company, so changes go only to the person's DMs; other people see
+ * presence when their lists load. The size is counted once and remembered for 10 minutes.
+ */
+const companySizes = new Map(); // companyId -> { size, at }
+const COMPANY_SIZE_TTL_MS = 10 * 60 * 1000;
+function companyRoomIsSmall(companyId) {
+  const max = Number(process.env.PRESENCE_COMPANY_ROOM_MAX) || 1000;
+  const key = String(companyId);
+  const known = companySizes.get(key);
+  if (!known || Date.now() - known.at > COMPANY_SIZE_TTL_MS) {
+    // Count in the background; until it is known, assume small (the old behaviour).
+    if (!known || !known.pending) {
+      companySizes.set(key, { ...(known || { size: 0 }), at: known?.at || 0, pending: true });
+      require('../identity/queries/org').users.count({ companyId: key })
+        .then((size) => companySizes.set(key, { size, at: Date.now() }))
+        .catch(() => companySizes.set(key, { ...(known || { size: 0 }), at: Date.now() }));
+    }
+    if (!known) return true;
+  }
+  return known.size <= max;
 }
 
 function registerSocketConnection(io) {
@@ -93,3 +118,4 @@ function registerSocketConnection(io) {
 }
 
 module.exports = registerSocketConnection;
+module.exports._companySizes = companySizes;

@@ -1,5 +1,6 @@
 'use strict';
 const logger = require('../../../utils/logger');
+const { safeErrorMessage } = require('../../shared/utils/httpError');
 
 const express = require('express');
 const router = express.Router();
@@ -93,7 +94,7 @@ if (process.env.NODE_ENV !== 'production') {
       const result = await runRetentionCleanup();
       return res.json({ message: 'Retention cleanup completed', result });
     } catch (err) {
-      return res.status(500).json({ message: 'Retention cleanup failed', error: err.message });
+      return res.status(500).json({ message: 'Retention cleanup failed', error: safeErrorMessage(err, 500) });
     }
   });
 }

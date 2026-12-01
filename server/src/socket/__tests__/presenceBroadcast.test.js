@@ -22,6 +22,8 @@ jest.mock('../chatHandlers', () => jest.fn((io, socket) => {
     });
 }));
 jest.mock('../../../models/DMSession', () => ({ find: jest.fn() }));
+let mockCompanySize = 50;
+jest.mock('../../identity/queries/org', () => ({ users: { count: jest.fn(async () => mockCompanySize) } }));
 
 const DMSession = require('../../../models/DMSession');
 const registerSocketConnection = require('../socketConnection');
@@ -72,4 +74,21 @@ test('"away" and "offline" go to the same rooms, offline from the rooms held bef
     await flush();
     expect(sent[1]).toMatchObject({ rooms: ['company_co1', 'dm:d1', 'dm:d2'], payload: { status: 'offline' } });
     expect(DMSession.find).not.toHaveBeenCalled();
+});
+
+test('a company above the limit hears status changes only through DMs', async () => {
+  const registerSocketConnection = require('../socketConnection');
+  registerSocketConnection._companySizes.clear();
+  mockCompanySize = 5000;
+  const { sent, handlers } = setup();
+  await flush();
+  // The first change goes out while the size is being counted (assumed small, as before).
+  expect(sent[0].rooms).toContain('company_co1');
+  sent.length = 0;
+  handlers['user:idle']();
+  await flush();
+  expect(sent[0].rooms).toEqual(['dm:d1', 'dm:d2']);
+  expect(sent[0].payload).toMatchObject({ status: 'away' });
+  mockCompanySize = 50;
+  registerSocketConnection._companySizes.clear();
 });

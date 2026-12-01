@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const { safeErrorMessage } = require('../../shared/utils/httpError');
 const requireAuth = require('../../shared/middleware/auth');
 const integrationService = require('./integration.service');
 const aiProviderService = require('./ai-provider.service');
@@ -165,7 +166,7 @@ router.get('/', integrationsFlag, ...member, async (req, res) => {
     const integrations = await integrationService.getIntegrations(workspaceId);
     res.json({ integrations });
   } catch (err) {
-    res.status(err.statusCode || 500).json({ message: err.message });
+    res.status(err.statusCode || 500).json({ message: safeErrorMessage(err) });
   }
 });
 
@@ -189,7 +190,7 @@ router.post('/connect', integrationsFlag, ...admin, async (req, res) => {
     }
     res.status(404).json({ message: `Unknown integration type: ${type}` });
   } catch (err) {
-    res.status(err.statusCode || 500).json({ message: err.message, ...(err.code && { code: err.code }) });
+    res.status(err.statusCode || 500).json({ message: safeErrorMessage(err), ...(err.code && { code: err.code }) });
   }
 });
 
@@ -201,7 +202,7 @@ router.post('/disconnect', integrationsFlag, ...admin, async (req, res) => {
     const integration = await integrationService.disconnectIntegration({ workspaceId, type });
     res.json({ integration });
   } catch (err) {
-    res.status(err.statusCode || 500).json({ message: err.message });
+    res.status(err.statusCode || 500).json({ message: safeErrorMessage(err) });
   }
 });
 
@@ -564,7 +565,7 @@ router.get('/ai-providers', requireAIAccess(), async (req, res) => {
     const providers = await aiProviderService.getProviders(workspaceId);
     res.json({ providers });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: safeErrorMessage(err, 500) });
   }
 });
 
@@ -602,7 +603,7 @@ router.post('/ai-providers/connect', aiAdmin, async (req, res) => {
     });
     res.status(201).json({ provider: { ...record.toObject(), apiKey: '••••••••' } });
   } catch (err) {
-    res.status(err.statusCode || 500).json({ message: err.message });
+    res.status(err.statusCode || 500).json({ message: safeErrorMessage(err) });
   }
 });
 
@@ -614,7 +615,7 @@ router.post('/ai-providers/switch', aiAdmin, async (req, res) => {
     const updated = await aiProviderService.switchProvider({ workspaceId, provider });
     res.json({ provider: { ...updated.toObject(), apiKey: '••••••••' } });
   } catch (err) {
-    res.status(err.statusCode || 500).json({ message: err.message });
+    res.status(err.statusCode || 500).json({ message: safeErrorMessage(err) });
   }
 });
 
@@ -626,7 +627,7 @@ router.post('/ai-providers/disconnect', aiAdmin, async (req, res) => {
     const updated = await aiProviderService.disconnectProvider({ workspaceId, provider });
     res.json({ provider: updated });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: safeErrorMessage(err, 500) });
   }
 });
 

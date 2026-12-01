@@ -11,6 +11,7 @@ const requireCompanyMember = require('../../shared/middleware/requireCompanyMemb
 const requireWorkspaceMember = require('../../shared/middleware/requireWorkspaceMember');
 const enforceRoleCeiling = require('../../shared/middleware/enforceRoleCeiling');
 const requireReauth = require('../../shared/middleware/requireReauth');
+const inviteEmailLimit = require('../../shared/middleware/inviteEmailLimit');
 // Export and clone read the whole workspace: 10 an hour per person.
 const heavyLimit = require('../../shared/middleware/userRateLimit').userRateLimit({ windowMs: 3_600_000, max: 10, message: 'Too many exports, try again later.' });
 
@@ -77,9 +78,9 @@ router.post('/:workspaceId/channels', ...memberGatePersonal, requireCompanyPermi
 router.get('/:workspaceId/stats', ...memberGatePersonal, workspaceController.getWorkspaceStats);
 
 // Admins always; members too while settings.membersMayInvite is on (their invites are 'member').
-router.post('/:workspaceId/invite', ...memberGatePersonal, lifecycle.requireInviteRight, requireCompanyPermission('inviteUsers'), planGuards.workspaceInvite, workspaceController.inviteToWorkspace);
+router.post('/:workspaceId/invite', ...memberGatePersonal, inviteEmailLimit, lifecycle.requireInviteRight, requireCompanyPermission('inviteUsers'), planGuards.workspaceInvite, workspaceController.inviteToWorkspace);
 
-router.post('/:id/invite', ...memberGatePersonal, lifecycle.requireInviteRight, requireCompanyPermission('inviteUsers'), planGuards.workspaceInvite, workspaceController.inviteToWorkspace);
+router.post('/:id/invite', ...memberGatePersonal, inviteEmailLimit, lifecycle.requireInviteRight, requireCompanyPermission('inviteUsers'), planGuards.workspaceInvite, workspaceController.inviteToWorkspace);
 
 // New members join default channels automatically and can't leave them.
 router.put('/:workspaceId/channels/:channelId/default', ...adminGatePersonal, lifecycle.setDefaultChannel);
@@ -89,7 +90,7 @@ router.use(require('./workspaceProfile').profileImageRouter(adminGatePersonal));
 
 router.get('/:workspaceId/invites', ...adminGatePersonal, workspaceAdminController.getWorkspaceInvites);
 router.post('/:workspaceId/invites/:inviteId/revoke', ...adminGatePersonal, workspaceAdminController.revokeInvite);
-router.post('/:workspaceId/invites/:inviteId/resend', ...adminGatePersonal, workspaceAdminController.resendInvite);
+router.post('/:workspaceId/invites/:inviteId/resend', ...adminGatePersonal, inviteEmailLimit, workspaceAdminController.resendInvite);
 router.post('/:workspaceId/invites/bulk-revoke', ...adminGatePersonal, workspaceAdminController.bulkRevokeInvites);
 router.delete('/:workspaceId/invites/bulk-delete', ...adminGatePersonal, workspaceAdminController.bulkDeleteInvites);
 router.post('/:workspaceId/invites/cleanup-expired', ...adminGatePersonal, workspaceAdminController.cleanupExpiredInvites);

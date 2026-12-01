@@ -85,6 +85,7 @@ exports.assignMembers = async (req, res) => {
 
     try {
         const { userIds, action } = req.body;
+        if (Array.isArray(userIds) && userIds.length > 500) return res.status(400).json({ message: 'At most 500 people at a time' });
         const dept = await deptService.assignMembers(req.params.id, req.companyId, userIds, action);
         return res.json({ success: true, department: dept });
     } catch (err) {

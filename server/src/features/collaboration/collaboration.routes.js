@@ -59,6 +59,21 @@ router.get('/whiteboard/:meetingId/pages', async (req, res) => {
     }
 });
 
+/**
+ * A whiteboard page is saved whole, so it is bounded: at most MAX_STROKES strokes and
+ * MAX_STROKES_BYTES of JSON (a MongoDB document can't exceed 16 MB, and one request must not
+ * fill it). Each stroke is an object (the apps draw { tool, color, width, points }).
+ */
+const MAX_STROKES = 20000;
+const MAX_STROKES_BYTES = 8 * 1024 * 1024;
+function checkStrokes(strokes) {
+    if (!Array.isArray(strokes)) return { status: 400, message: 'strokes must be an array' };
+    if (strokes.length > MAX_STROKES) return { status: 413, message: `A page holds at most ${MAX_STROKES} strokes. Start a new page.` };
+    if (strokes.some((st) => !st || typeof st !== 'object' || Array.isArray(st))) return { status: 400, message: 'Each stroke must be an object' };
+    if (Buffer.byteLength(JSON.stringify(strokes)) > MAX_STROKES_BYTES) return { status: 413, message: 'This page is too large to save. Start a new page.' };
+    return null;
+}
+
 router.post('/whiteboard/:meetingId/pages', async (req, res) => {
     try {
         const count = await WhiteboardPage.countDocuments({ meetingId: req.params.meetingId });
@@ -117,7 +132,8 @@ router.get('/whiteboard/:meetingId/pages/:pageId', async (req, res) => {
 router.post('/whiteboard/:meetingId/pages/:pageId', async (req, res) => {
     try {
         const { strokes = [] } = req.body || {};
-        if (!Array.isArray(strokes)) return res.status(400).json({ message: 'strokes must be an array' });
+        const bad = checkStrokes(strokes);
+        if (bad) return res.status(bad.status).json({ message: bad.message });
         const page = await loadPage(req, res);
         if (!page) return;
         page.strokes = strokes;
@@ -144,7 +160,8 @@ router.get('/whiteboard/:meetingId', async (req, res) => {
 router.post('/whiteboard/:meetingId', async (req, res) => {
     try {
         const { strokes = [] } = req.body || {};
-        if (!Array.isArray(strokes)) return res.status(400).json({ message: 'strokes must be an array' });
+        const bad = checkStrokes(strokes);
+        if (bad) return res.status(bad.status).json({ message: bad.message });
         const workspaceId = req.meeting.workspaceId;
         const wb = await Whiteboard.findOneAndUpdate(
             { meetingId: req.params.meetingId },
@@ -171,11 +188,32 @@ router.get('/brainstorm/:meetingId', async (req, res) => {
     }
 });
 
+/** Brainstorm notes: bounded text, a short colour, numeric positions; a bounded board. */
+const MAX_BRAINSTORM_ITEMS = 500;
+const MAX_ITEM_TEXT = 2000;
+function checkItemFields({ text, position, color }) {
+    if (text !== undefined && String(text).length > MAX_ITEM_TEXT) return `A note can be at most ${MAX_ITEM_TEXT} characters`;
+    if (color !== undefined && color !== null && (typeof color !== 'string' || color.length > 32)) return 'color must be a short colour value';
+    if (position !== undefined && position !== null) {
+        if (typeof position !== 'object' || !Number.isFinite(Number(position.x)) || !Number.isFinite(Number(position.y))) return 'position needs numeric x and y';
+    }
+    return null;
+}
+
 router.post('/brainstorm/:meetingId', async (req, res) => {
     try {
         const { text, position, color } = req.body || {};
         const workspaceId = req.meeting.workspaceId;
         if (typeof text !== 'string' || !text.trim()) return res.status(400).json({ message: 'text is required' });
+        const bad = checkItemFields({ text, position, color });
+        if (bad) return res.status(400).json({ message: bad });
+        const existing = await Brainstorm.aggregate([
+            { $match: { meetingId: new (require('mongoose').Types.ObjectId)(String(req.params.meetingId)) } },
+            { $project: { n: { $size: { $ifNull: ['$items', []] } } } },
+        ]).catch(() => []);
+        if ((existing[0]?.n || 0) >= MAX_BRAINSTORM_ITEMS) {
+            return res.status(409).json({ message: `A board holds at most ${MAX_BRAINSTORM_ITEMS} notes.` });
+        }
 
         const item = {
             text,
@@ -211,6 +249,9 @@ router.patch('/brainstorm/:meetingId/:itemId', requireItemId, async (req, res) =
     try {
         const setPayload = {};
         const { position, text, color } = req.body || {};
+        if (text !== undefined && (typeof text !== 'string' || !text.trim())) return res.status(400).json({ message: 'text must not be empty' });
+        const bad = checkItemFields({ text, position, color });
+        if (bad) return res.status(400).json({ message: bad });
         if (position) {
             setPayload['items.$.position.x'] = position.x;
             setPayload['items.$.position.y'] = position.y;
@@ -263,3 +304,5 @@ router.delete('/brainstorm/:meetingId/:itemId', requireItemId, async (req, res) 
 });
 
 module.exports = router;
+module.exports.checkStrokes = checkStrokes;
+module.exports.checkItemFields = checkItemFields;

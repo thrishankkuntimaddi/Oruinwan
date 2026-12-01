@@ -150,7 +150,14 @@ describe('creating a channel', () => {
         expect(Channel.create).not.toHaveBeenCalled();
     });
 
-    test('the creator becomes the channel admin; a taken name is a 409', async () => {
+    test('more than 500 initial members is refused', async () => {
+    const memberIds = Array.from({ length: 501 }, (_, i) => `64b0000000000000000${String(i).padStart(5, '0')}`);
+    const res = await call(ctrl.createChannel, { body: { workspaceId: WS, name: 'big', memberIds } });
+    expect(res.statusCode).toBe(400);
+    expect(Channel.create).not.toHaveBeenCalled();
+  });
+
+  test('the creator becomes the channel admin; a taken name is a 409', async () => {
         Channel.create.mockImplementationOnce(async (d) => ({ ...d, _id: CH }));
         let res = await call(ctrl.createChannel, { body: { workspaceId: WS, name: ' Launch ', memberIds: [CAT] } });
         expect(res.statusCode).toBe(201);

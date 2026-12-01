@@ -25,13 +25,13 @@ const upload = multer({
 
 const gate = [requireAuth, requireCompanyMember, requireCompanyRole('admin')];
 
-router.post('/individual', ...gate, ctrl.validateIndividual, ctrl.inviteIndividual);
+router.post('/individual', ...gate, require('../../shared/middleware/inviteEmailLimit'), ctrl.validateIndividual, ctrl.inviteIndividual);
 
 router.post('/bulk', ...gate, upload.single('employeeFile'), ctrl.bulkImport);
 
 router.get('/status/:jobId', ...gate, ctrl.getJobStatus);
 
-router.post('/resend/:userId', ...gate, ctrl.resendInviteEmail);
+router.post('/resend/:userId', ...gate, require('../../shared/middleware/inviteEmailLimit'), ctrl.resendInviteEmail);
 
 router.get('/template', ...gate, (req, res) => {
     return res.redirect(`/api/companies/${req.companyId}/setup/template`);

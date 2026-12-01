@@ -1,4 +1,5 @@
 const identity = require('../../identity');
+const { safeErrorMessage } = require('../../shared/utils/httpError');
 const org = require('../../identity/queries/org');
 const Tasks = require('../tasks/tasks.query');
 const analyticsService = require('../analytics/analytics.service');
@@ -69,7 +70,7 @@ exports.getDashboardMetrics = async (req, res) => {
             peopleAccess: { pendingInvites, recentlyJoined }
         });
     } catch (err) {
-        return res.status(err.status || 500).json({ message: err.message || 'Server error' });
+        return res.status(err.status || 500).json({ message: safeErrorMessage(err) });
     }
 };
 
@@ -108,7 +109,7 @@ exports.getEmployeeDashboard = async (req, res) => {
 
         return res.json({ myTasks, myNotes, recentUpdates, stats: { totalTasks, completedTasks, totalNotes } });
     } catch (err) {
-        return res.status(err.status || 500).json({ message: err.message || 'Server error' });
+        return res.status(err.status || 500).json({ message: safeErrorMessage(err) });
     }
 };
 
@@ -120,7 +121,7 @@ exports.getAnalyticsSummary = async (req, res) => {
         const data = await analyticsService.getAnalyticsSummary(companyId, period);
         res.json(data);
     } catch (err) {
-        res.status(err.status || 500).json({ message: err.message || 'Server error' });
+        res.status(err.status || 500).json({ message: safeErrorMessage(err) });
     }
 };
 
@@ -132,7 +133,7 @@ exports.getUserActivityAnalytics = async (req, res) => {
         const data = await analyticsService.getUserActivityAnalytics(companyId, period);
         res.json(data);
     } catch (err) {
-        res.status(err.status || 500).json({ message: err.message || 'Server error' });
+        res.status(err.status || 500).json({ message: safeErrorMessage(err) });
     }
 };
 
@@ -144,7 +145,7 @@ exports.getWorkspaceAnalytics = async (req, res) => {
         const data = await analyticsService.getWorkspaceAnalytics(companyId, period);
         res.json(data);
     } catch (err) {
-        res.status(err.status || 500).json({ message: err.message || 'Server error' });
+        res.status(err.status || 500).json({ message: safeErrorMessage(err) });
     }
 };
 
@@ -156,7 +157,7 @@ exports.getChannelEngagementAnalytics = async (req, res) => {
         const data = await analyticsService.getChannelEngagementAnalytics(companyId, period);
         res.json(data);
     } catch (err) {
-        res.status(err.status || 500).json({ message: err.message || 'Server error' });
+        res.status(err.status || 500).json({ message: safeErrorMessage(err) });
     }
 };
 
@@ -168,7 +169,7 @@ exports.getTaskAnalytics = async (req, res) => {
         const data = await analyticsService.getTaskAnalytics(companyId, period);
         res.json(data);
     } catch (err) {
-        res.status(err.status || 500).json({ message: err.message || 'Server error' });
+        res.status(err.status || 500).json({ message: safeErrorMessage(err) });
     }
 };
 
@@ -180,7 +181,7 @@ exports.getEngagementTrends = async (req, res) => {
         const data = await analyticsService.getEngagementTrends(companyId, period);
         res.json(data);
     } catch (err) {
-        res.status(err.status || 500).json({ message: err.message || 'Server error' });
+        res.status(err.status || 500).json({ message: safeErrorMessage(err) });
     }
 };
 
@@ -192,7 +193,7 @@ exports.getTeamDelivery = async (req, res) => {
         const weeks = Math.min(Math.max(parseInt(req.query.weeks) || 8, 1), 26);
         res.json(await require('../analytics/teamDelivery').getTeamDelivery(companyId, { weeks }));
     } catch (err) {
-        res.status(err.status || 500).json({ message: err.message || 'Server error' });
+        res.status(err.status || 500).json({ message: safeErrorMessage(err) });
     }
 };
 
@@ -204,6 +205,6 @@ exports.getActiveMembers = async (req, res) => {
         const period = Math.min(Math.max(parseInt(req.query.period) || 30, 1), 365);
         res.json(await require('../analytics/activeDays').getActiveMembers(companyId, period));
     } catch (err) {
-        res.status(err.status || 500).json({ message: err.message || 'Server error' });
+        res.status(err.status || 500).json({ message: safeErrorMessage(err) });
     }
 };

@@ -56,6 +56,7 @@ exports.assignMembers = async (req, res) => {
     const companyId = req.companyId;
     const { userIds, action } = req.body;
     if (!Array.isArray(userIds) || !userIds.length) return res.status(400).json({ error: 'userIds array is required' });
+    if (userIds.length > 500) return res.status(400).json({ error: 'At most 500 people at a time' });
     if (!['add', 'remove'].includes(action)) return res.status(400).json({ error: 'action must be "add" or "remove"' });
     const team = await teamService.assignMembers(req.params.id, companyId, userIds, action);
     return res.json({ message: `Members ${action}ed`, team });

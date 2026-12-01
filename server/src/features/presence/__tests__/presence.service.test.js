@@ -21,11 +21,12 @@ describe('presence service', () => {
         expect(presence.getPresence('u1').status).toBe('online');
         await presence.setIdle(io, 'u1', 'co');
         expect(presence.getPresence('u1').status).toBe('idle');
-        await presence.setOffline(io, 'u1', 's1', 'co');
+        expect(await presence.setOffline(io, 'u1', 's1', 'co')).toBe(false);
         expect(presence.getPresence('u1')).toBeDefined();
-        await presence.setOffline(io, 'u1', 's2', 'co');
+        expect(await presence.setOffline(io, 'u1', 's2', 'co')).toBe(true);
         expect(presence.getPresence('u1')).toBeUndefined();
-        expect(io.emitted.map((e) => e.event)).toEqual(['user:online', 'user:online', 'user:idle', 'user:offline']);
+        // The service only keeps state; the socket layer announces one user-status-changed per change.
+        expect(io.emitted).toEqual([]);
     });
 
     test('with Redis a user seen on another instance is online here', async () => {
@@ -50,14 +51,12 @@ describe('presence service', () => {
         await presence.setOnline(io, 'u3', 'a1', 'co');
         // Pretend instance B also holds a socket for u3.
         await hub.client().sadd('presence:sockets:u3', 'other-instance|b1');
-        await presence.setOffline(io, 'u3', 'a1', 'co');
-        expect(io.emitted.filter((e) => e.event === 'user:offline')).toHaveLength(0);
+        expect(await presence.setOffline(io, 'u3', 'a1', 'co')).toBe(false);
         expect((await presence.getPresenceAsync('u3')).status).toBe('online');
         await hub.client().srem('presence:sockets:u3', 'other-instance|b1');
         // Now the last socket anywhere goes away on this instance.
         await presence.setOnline(io, 'u3', 'a2', 'co');
-        await presence.setOffline(io, 'u3', 'a2', 'co');
-        expect(io.emitted.filter((e) => e.event === 'user:offline')).toHaveLength(1);
+        expect(await presence.setOffline(io, 'u3', 'a2', 'co')).toBe(true);
         expect(await presence.getPresenceAsync('u3')).toBeNull();
     });
 
