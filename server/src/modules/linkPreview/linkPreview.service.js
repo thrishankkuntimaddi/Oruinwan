@@ -84,7 +84,8 @@ async function assertNotSSRF(rawUrl) {
  * Fetch the page HTML, following redirects one hop at a time so every hop is checked
  * (an external page must not be able to redirect the server to an internal address).
  */
-async function fetchPageHtml(url, fetchImpl = fetch) {
+// The default fetch connects only to public addresses (checked at connect time, not just before).
+async function fetchPageHtml(url, fetchImpl = (u, init) => require('../../shared/net/publicAgents').publicFetch(u, init)) {
     let current = url;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
         await assertNotSSRF(current);

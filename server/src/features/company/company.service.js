@@ -1,4 +1,5 @@
 const identity = require('../../identity');
+const { isEmail } = require('../../shared/utils/email');
 const org = require('../../identity/queries/org');
 const { hydrate } = require('../../identity/hydrate');
 const { logAction } = require('../../../utils/historyLogger');
@@ -326,7 +327,7 @@ async function bulkInviteEmployees(companyId, companyDomain, employees, requeste
     for (const emp of employees) {
         const email = String(emp.companyEmail || emp.email || '').trim().toLowerCase();
         const label = emp.name || email || 'Unnamed row';
-        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        if (!email || !isEmail(email)) {
             results.errors.push({ name: label, error: 'No valid email' });
             continue;
         }

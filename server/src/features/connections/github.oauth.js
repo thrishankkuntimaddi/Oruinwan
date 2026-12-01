@@ -39,7 +39,9 @@ function stateKey() {
 
 function redirectUri(req) {
   if (process.env.GITHUB_CONNECT_REDIRECT_URI) return process.env.GITHUB_CONNECT_REDIRECT_URI;
-  const base = (process.env.BACKEND_URL || (req ? `${req.protocol}://${req.get('host')}` : 'http://localhost:8080')).replace(/\/+$/, '');
+  // Trailing slashes are dropped without a regex: /\/+$/ backtracks on a long Host header.
+  let base = String(process.env.BACKEND_URL || (req ? `${req.protocol}://${req.get('host')}` : 'http://localhost:8080'));
+  while (base.endsWith('/')) base = base.slice(0, -1);
   return `${base}/api/connections/github/callback`;
 }
 

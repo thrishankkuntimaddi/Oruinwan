@@ -1,4 +1,5 @@
 const otpService = require("../services/otp.service");
+const { isEmail } = require('../utils/email');
 const otpStore = require("../services/otpStore");
 const otpProof = require("../services/otpProof");
 const { handleError } = require("../../../utils/responseHelpers");
@@ -7,7 +8,6 @@ const { query } = require("../postgres");
 
 const OTP_TYPES = ["email", "phone"];
 const PHONE_RE = /^\+?[0-9]{7,15}$/;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function otpError(res, err, context) {
     const status = err && (err.status || err.statusCode);
@@ -31,7 +31,7 @@ exports.sendOtp = async (req, res) => {
         const { target, type } = req.body;
         if (!target || typeof target !== "string") return res.status(400).json({ message: "Target is required" });
         if (!OTP_TYPES.includes(type)) return res.status(400).json({ message: "Invalid OTP type" });
-        if (type === "email" && !EMAIL_RE.test(target)) return res.status(400).json({ message: "Invalid email" });
+        if (type === "email" && !isEmail(target)) return res.status(400).json({ message: "Invalid email" });
         if (type === "phone" && !PHONE_RE.test(target.replace(/[\s-]/g, ""))) return res.status(400).json({ message: "Invalid phone" });
 
         const result = await otpService.generateAndSendOTP({ target, type });

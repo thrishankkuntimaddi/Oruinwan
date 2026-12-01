@@ -79,7 +79,8 @@ async function request({ label, code, ...opts }) {
   try {
     if (opts.url) await assertPublicTarget(opts.url);
     // No redirects: a public address must not bounce the request into a private one.
-    const res = await axios({ timeout: TIMEOUT_MS, ...opts, maxRedirects: 0 });
+    const { httpAgent, httpsAgent } = require('../../../shared/net/publicAgents');
+    const res = await axios({ timeout: TIMEOUT_MS, ...opts, maxRedirects: 0, httpAgent, httpsAgent });
     return res?.data;
   } catch (err) {
     throw mapError(err, label, code);

@@ -106,7 +106,8 @@ function textOf(body) {
     const t = [a?.pretext, head, a?.text || (!head ? a?.fallback : null)].filter(Boolean).join('\n');
     if (t) parts.push(t);
   }
-  return parts.join('\n')
+  // Cut before the link patterns run: on huge input they backtrack (the result is ≤ 4000 anyway).
+  return parts.join('\n').slice(0, 16000)
     .replace(/<(https?:[^|>]+)\|([^>]+)>/g, '$2 ($1)').replace(/<(https?:[^>]+)>/g, '$1')
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
     .trim()

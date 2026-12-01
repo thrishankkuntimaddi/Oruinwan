@@ -8,6 +8,7 @@
  */
 
 const crypto = require('crypto');
+const { isEmail } = require('../utils/email');
 const logger = require('../../../utils/logger');
 const planService = require('./planService');
 const { sendPlanLimit } = require('./index');
@@ -86,7 +87,7 @@ const workspaceInvite = guard('members.perWorkspace', async (req) => {
     if (inviteType === 'email' && emails) {
         const list = (Array.isArray(emails) ? emails : String(emails).split(','))
             .map((e) => String(e).trim().toLowerCase())
-            .filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
+            .filter((e) => isEmail(e));
         adding = Math.max(1, new Set(list).size);
     }
     await planService.assertMemberCapacity(workspaceId, adding);

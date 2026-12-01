@@ -17,6 +17,7 @@
  */
 
 const crypto = require('crypto');
+const { isEmail } = require('../../shared/utils/email');
 const logger = require('../../../utils/logger');
 
 const SSO_PROVIDER_PREFIX = 'saml:';
@@ -201,7 +202,6 @@ function firstAttr(profile, names) {
   return null;
 }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Email, display name and stable id from a validated SAML profile. */
 function identityFromProfile(profile, expectedIssuer = null) {
@@ -209,8 +209,8 @@ function identityFromProfile(profile, expectedIssuer = null) {
   // node-saml checks idpIssuer only on logout messages, so the assertion issuer is checked here.
   if (expectedIssuer && profile.issuer !== expectedIssuer) throw new SamlError('wrong_issuer', 'The response came from an unexpected IdP');
   let email = firstAttr(profile, EMAIL_ATTRS);
-  if (!email && EMAIL_RE.test(profile.nameID)) email = profile.nameID;
-  if (!email || !EMAIL_RE.test(email)) throw new SamlError('no_email', 'The IdP response had no email address');
+  if (!email && isEmail(profile.nameID)) email = profile.nameID;
+  if (!email || !isEmail(email)) throw new SamlError('no_email', 'The IdP response had no email address');
   const given = firstAttr(profile, GIVEN_ATTRS);
   const sur = firstAttr(profile, SUR_ATTRS);
   const name = firstAttr(profile, NAME_ATTRS) || [given, sur].filter(Boolean).join(' ') || email.split('@')[0];
