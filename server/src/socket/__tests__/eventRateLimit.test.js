@@ -39,5 +39,6 @@ test('call signalling and live editing have their own large bucket', () => {
   const ice = Array.from({ length: 300 }, () => send('huddle:ice-candidate')).filter(Boolean).length;
   expect(ice).toBe(300);
   expect(classOf('collab:sync')).toBe('realtime');
+  expect(classOf('huddle:notes_op')).toBe('realtime');
   expect(classOf('send-message')).toBe('default');
 });

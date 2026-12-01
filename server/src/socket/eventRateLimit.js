@@ -16,7 +16,7 @@ const LIMITS = {
   default: { burst: 60, rate: 20 },
   realtime: { burst: 600, rate: 200 },
 };
-const REALTIME = /^(huddle:(offer|answer|ice-candidate|renegotiate)|collab:(sync|awareness)|knowledge:cursor|file:cursor|design-review:pointer|meeting:notes_update)$/;
+const REALTIME = /^(huddle:(offer|answer|ice-candidate|renegotiate)|collab:(sync|awareness)|knowledge:cursor|file:cursor|design-review:pointer|meeting:notes_update|huddle:notes_op)$/;
 
 const classOf = (event) => (typeof event === 'string' && REALTIME.test(event) ? 'realtime' : 'default');
 
