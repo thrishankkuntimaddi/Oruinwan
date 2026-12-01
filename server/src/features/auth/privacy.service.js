@@ -8,7 +8,7 @@
  *                              Their own unread counts keep working (readBy is still written).
  *   typingIndicators: false -> the server never relays the user's `typing` events.
  *   allowDiscovery: false   -> the user is left out of platform-wide people lists
- *                              (GET /api/auth/users, GET /api/chat/contacts) for anyone who does
+ *                              (GET /api/auth/users) for anyone who does
  *                              not already share a workspace or company with them.
  *
  * Preferences are cached per process for CACHE_TTL_MS; the PUT handler refreshes the cache

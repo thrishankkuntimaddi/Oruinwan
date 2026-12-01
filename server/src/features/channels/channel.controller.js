@@ -376,18 +376,6 @@ exports.togglePublicChannel = async (req, res) => {
   }
 };
 
-exports.getPublicChannels = async (req, res) => {
-  try {
-    const channels = await Channel.find({ isPrivate: false })
-      .select("_id name description members createdBy createdAt")
-      .sort({ createdAt: -1 })
-      .lean();
-    return res.json({ channels });
-  } catch (err) {
-    return handleError(res, err, "GET PUBLIC CHANNELS ERROR");
-  }
-};
-
 exports.inviteToChannel = async (req, res) => {
   logger.debug('inviteToChannel invoked');
   try {
