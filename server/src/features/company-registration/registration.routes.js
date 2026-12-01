@@ -16,7 +16,7 @@ async function requireOruinwanAdmin(req, res, next) {
         const user = await identity.users.findById(req.user.sub);
         if (user && Array.isArray(user.roles) && user.roles.includes("oruinwan_admin")) return next();
         return res.status(403).json({ message: "Access denied: Super Admin only" });
-    } catch (err) {
+    } catch {
         return res.status(500).json({ message: "Auth Error" });
     }
 }

@@ -31,7 +31,7 @@ function _cacheSet(key, value) {
 }
 
 /** Optional gateway context ({ userId, provider, model }) so a workspace's own provider is used. */
-async function getSmartReplies(messageText, messageId = null, contextMessages = [], context = {}) {
+async function getSmartReplies(messageText, _messageId = null, contextMessages = [], context = {}) {
   const prior = (Array.isArray(contextMessages) ? contextMessages : []).slice(-6)
     .map(m => ({ sender: m.role === 'assistant' || m.isMe ? 'Me' : (m.sender || 'Them'), text: m.content || m.text || '', isMe: m.role === 'assistant' || !!m.isMe }));
   const messages = [...prior, { sender: 'Them', text: String(messageText || '') }];

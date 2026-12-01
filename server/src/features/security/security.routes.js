@@ -1,5 +1,4 @@
 const { hydrate, userSelect } = require('../../identity/hydrate');
-const logger = require('../../../utils/logger');
 const { replicaRead } = require('../../shared/db');
 const express = require('express');
 const { sendError } = require('../../shared/utils/httpError');
@@ -11,7 +10,6 @@ const requireCompanyMember = require('../../shared/middleware/requireCompanyMemb
 const { requireCompanyRole } = require('../../shared/utils/companyRole');
 
 const {
-    logSecurityEvent,
     getSecurityEvents,
     getSecuritySummary,
 } = require('./security.service');

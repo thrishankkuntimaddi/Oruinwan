@@ -103,7 +103,6 @@ exports.createUser = async (req, res) => {
         const firstName = body.name?.givenName || email.split('@')[0];
         const lastName = body.name?.familyName || '';
         const jobTitle = body.title || '';
-        const scimRole = body.roles?.[0]?.value || 'member';
         const deptName = body.groups?.[0]?.display || body['urn:ietf:params:scim:schemas:extension:enterprise:2.0:User']?.department || '';
         const extId = body.externalId || null;
 

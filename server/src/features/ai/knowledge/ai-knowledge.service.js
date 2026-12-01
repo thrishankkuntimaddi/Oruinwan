@@ -2,7 +2,6 @@
 
 const aiCore        = require('../ai-core.service');
 const { hydrate, userSelect } = require('../../../identity/hydrate');
-const Message       = require('../../../modules/messages/message.model');
 const KnowledgePage = require('../../knowledge/KnowledgePage');
 const ScheduledMeeting = require('../../../models/ScheduledMeeting');
 

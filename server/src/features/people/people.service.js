@@ -56,7 +56,7 @@ async function sendInviteEmail({ to, name, companyName, tempPassword }) {
     }
 }
 
-async function inviteEmployee({ companyId, email, firstName, lastName, companyRole, jobTitle, departments, invitedById, requesterRole }) {
+async function inviteEmployee({ companyId, email, firstName, lastName, companyRole, jobTitle, departments, requesterRole }) {
     const roleError = assignRoleError({ companyRole: requesterRole }, companyRole || 'member');
     if (roleError) throw fail(roleError, roleError.startsWith('Invalid') ? 400 : 403);
     departments = await assertCompanyDepartments(companyId, departments || []);

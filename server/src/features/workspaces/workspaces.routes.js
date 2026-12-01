@@ -11,11 +11,9 @@ const requireCompanyMember = require('../../shared/middleware/requireCompanyMemb
 const requireWorkspaceMember = require('../../shared/middleware/requireWorkspaceMember');
 const enforceRoleCeiling = require('../../shared/middleware/enforceRoleCeiling');
 
-const memberGate = [requireAuth, requireCompanyMember, requireWorkspaceMember];
 
 const memberGatePersonal = [requireAuth, requireWorkspaceMember];
 
-const adminGate = [...memberGate, enforceRoleCeiling({ minRole: 'admin' })];
 
 const requireWorkspaceAdmin = (req, res, next) => {
     const role = req.workspaceRole; 

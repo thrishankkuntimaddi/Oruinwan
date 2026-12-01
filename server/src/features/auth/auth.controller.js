@@ -9,7 +9,6 @@ const { userDocs, emailTaken, companyByAllowedEmail, companyForAutoJoin, invites
 const sendEmail = require('../../../utils/sendEmail');
 const {
   passwordResetTemplate,
-  passwordSetTemplate,
   verifyEmailTemplate,
   reactivateAccountTemplate,
   emailVerificationTemplate,
@@ -642,7 +641,6 @@ async function finishPasswordLogin(req, res, user, { signIn = null } = {}) {
     });
 
     
-    const isFirstLogin = user.lastLoginAt === null || user.lastLoginAt === undefined;
 
     
     user.failedLoginAttempts = 0;

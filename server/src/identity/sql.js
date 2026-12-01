@@ -35,7 +35,7 @@ function buildUpdate(patch, columnMap, { startAt = 1 } = {}) {
         const col = columnMap[key];
         if (!col || value === undefined) continue;
         if (isJsonValue(col, value) && value && typeof value === 'object' && value.$merge) {
-            const { $merge, ...rest } = value;
+            const { $merge: _merge, ...rest } = value;
             sets.push(`${col} = COALESCE(${col}, '{}'::jsonb) || $${n}::jsonb`);
             params.push(JSON.stringify(rest));
         } else if (isJsonValue(col, value)) {

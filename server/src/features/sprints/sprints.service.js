@@ -41,7 +41,7 @@ async function createSprint(userId, data) {
     if (!workspaceId || !name || !startDate || !endDate) {
         const e = new Error('workspaceId, name, startDate, endDate required'); e.statusCode = 400; throw e;
     }
-    const ws = await _validateMember(userId, workspaceId);
+    await _validateMember(userId, workspaceId);
     const user = await identity.users.findById(userId);
     const sprint = await (onPg() ? planning().sprints.insert.bind(planning().sprints) : Sprint.create.bind(Sprint))({
         workspace: workspaceId,

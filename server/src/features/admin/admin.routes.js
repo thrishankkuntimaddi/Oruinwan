@@ -47,7 +47,7 @@ const requireSuperAdmin = async (req, res, next) => {
     } else {
       res.status(403).json({ message: "Access denied: Super Admin only" });
     }
-  } catch (err) {
+  } catch {
     res.status(500).json({ message: "Auth Error" });
   }
 };

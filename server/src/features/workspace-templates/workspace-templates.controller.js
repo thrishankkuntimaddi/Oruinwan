@@ -8,7 +8,6 @@ const { handleError } = require('../../../utils/responseHelpers');
 
 exports.listTemplates = async (req, res) => {
   try {
-    const userId = req.user?.sub;
     const companyId = req.user?._dbUser?.companyId || null;
 
     const query = {

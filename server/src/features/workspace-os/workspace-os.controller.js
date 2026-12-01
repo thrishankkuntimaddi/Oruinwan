@@ -132,7 +132,6 @@ exports.importWorkspace = async (req, res) => {
 exports.getWorkspaceAnalytics = async (req, res) => {
     try {
         const workspaceId = req.params.id;
-        const userId = req.user?.sub;
         const range = Math.min(parseInt(req.query.range) || 30, 90); 
 
         

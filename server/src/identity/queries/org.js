@@ -383,7 +383,7 @@ async function updateCompany(id, patch, { tx } = {}) {
     const { sets: fixed, params, next: n0 } = buildUpdate(rest, cols);
     let next = n0;
     if (phone) {
-        const { $merge, ...fields } = phone;
+        const { $merge: _merge, ...fields } = phone;
         fixed.push(`phone = COALESCE(phone, '{}'::jsonb) || $${next}::jsonb`);
         params.push(JSON.stringify(fields));
         next += 1;

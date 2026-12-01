@@ -1,5 +1,4 @@
 const logger = require('../../../utils/logger');
-const bcrypt = require('bcryptjs');
 const org = require('../../identity/queries/org');
 const { userDocs } = require('../../identity/queries/auth');
 const { createInviteToken, sendInviteEmail } = require('./invite.service');
@@ -56,7 +55,6 @@ async function onboardIndividual(params) {
     const {
         companyId,
         requesterRole,
-        invitedBy,
         email,
         personalEmail = '',        
         firstName,

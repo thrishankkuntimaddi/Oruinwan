@@ -105,7 +105,6 @@ function validateApp(body = {}, { partial = false } = {}) {
 
 function toOwnerView(app) {
     const a = app.toObject ? app.toObject() : app;
-    // eslint-disable-next-line no-unused-vars
     const { installedIn, ...rest } = a;
     return { ...rest, installCount: (installedIn || []).length };
 }

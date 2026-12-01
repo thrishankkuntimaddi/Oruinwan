@@ -85,7 +85,6 @@ exports._internal = { pickSafeSettings, countActiveMembers, projectChannelName, 
 exports.createWorkspace = async (req, res) => {
   try {
     const {
-      companyId,
       name,
       description,
       icon,
@@ -469,9 +468,6 @@ exports.inviteToWorkspace = async (req, res) => {
         const inviteLink = `${require('../../shared/utils/webAppUrl').webAppUrl()}/join-workspace?token=${raw}`;
 
         
-        const inviter = await identity.users.findById(req.user.sub);
-        const inviterName = inviter ? inviter.username : 'A team member';
-
         
         try {
           const { workspaceInviteTemplate } = require('../../../utils/emailTemplates');

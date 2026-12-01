@@ -165,7 +165,7 @@ async function displayName(socket) {
     try {
         const user = await require('../../identity').users.findById(socket.user.id);
         socket.data.username = user?.username || user?.profile?.name || 'Unknown';
-    } catch (err) {
+    } catch {
         socket.data.username = 'Unknown';
     }
     return socket.data.username;

@@ -1,4 +1,3 @@
-const logger = require('../../../utils/logger');
 const express = require('express');
 const { sendError } = require('../../shared/utils/httpError');
 const router = express.Router();

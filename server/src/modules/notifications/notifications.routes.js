@@ -88,7 +88,7 @@ router.get('/unread-count', requireWorkspaceIdParam, async (req, res) => {
             read: false,
         });
         res.json({ count });
-    } catch (err) {
+    } catch {
         res.status(500).json({ message: 'Failed to fetch count' });
     }
 });
@@ -103,7 +103,7 @@ router.patch('/read-all', requireWorkspaceIdParam, async (req, res) => {
         );
         sync(req, 'notification:read-all', { workspaceId: String(workspaceId) });
         res.json({ message: 'All notifications marked as read' });
-    } catch (err) {
+    } catch {
         res.status(500).json({ message: 'Failed to mark all read' });
     }
 });
@@ -124,7 +124,7 @@ router.patch('/read', async (req, res) => {
             for (const [workspaceId, wsIds] of byWorkspace) sync(req, 'notification:read', { ids: wsIds, workspaceId });
         }
         res.json({ updated: rows.length });
-    } catch (err) {
+    } catch {
         res.status(500).json({ message: 'Failed to mark read' });
     }
 });
@@ -139,7 +139,7 @@ router.patch('/:id/read', requireValidNotificationId, async (req, res) => {
         if (!notif) return res.status(404).json({ message: 'Notification not found' });
         sync(req, 'notification:read', { ids: [String(notif._id)], workspaceId: String(notif.workspaceId) });
         res.json({ notification: notif });
-    } catch (err) {
+    } catch {
         res.status(500).json({ message: 'Failed to mark read' });
     }
 });
@@ -153,7 +153,7 @@ router.delete('/:id', requireValidNotificationId, async (req, res) => {
         if (!notif) return res.status(404).json({ message: 'Notification not found' });
         sync(req, 'notification:deleted', { ids: [String(notif._id)], workspaceId: String(notif.workspaceId) });
         res.json({ message: 'Notification dismissed' });
-    } catch (err) {
+    } catch {
         res.status(500).json({ message: 'Failed to dismiss' });
     }
 });
@@ -165,7 +165,7 @@ router.delete('/', requireWorkspaceIdParam, async (req, res) => {
         await Notification.deleteMany({ recipient: req.user.sub, workspaceId });
         sync(req, 'notification:cleared', { workspaceId: String(workspaceId) });
         res.json({ message: 'All notifications cleared' });
-    } catch (err) {
+    } catch {
         res.status(500).json({ message: 'Failed to clear' });
     }
 });
@@ -176,7 +176,7 @@ router.get('/preferences', requireWorkspaceIdParam, requireMembership, async (re
 
         const prefs = await prefService.getUserPreferences(req.user.sub, workspaceId);
         res.json({ preferences: prefs });
-    } catch (err) {
+    } catch {
         res.status(500).json({ message: 'Failed to fetch preferences' });
     }
 });
@@ -187,7 +187,7 @@ router.patch('/preferences', requireWorkspaceIdParam, requireMembership, async (
 
         const prefs = await prefService.updateUserPreferences(req.user.sub, workspaceId, req.body || {});
         res.json({ preferences: prefs });
-    } catch (err) {
+    } catch {
         res.status(500).json({ message: 'Failed to update preferences' });
     }
 });

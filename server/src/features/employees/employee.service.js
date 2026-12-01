@@ -7,6 +7,7 @@ const { invites } = require('../../identity/queries/auth');
 const sendEmail = require('../../../utils/sendEmail');
 const { sha256 } = require('../../../utils/hashUtils');
 const { logAction } = require('../../../utils/historyLogger');
+const { assignRoleError } = require('../../shared/roleCeiling');
 
 const VALID_INVITE_ROLES = ['admin', 'manager', 'member', 'guest'];
 
@@ -33,7 +34,7 @@ function _createJob(jobId, companyId, total) {
     };
     _bulkJobs.set(jobId, job);
     
-    setTimeout(() => _bulkJobs.delete(jobId), JOB_TTL_MS);
+    setTimeout(() => _bulkJobs.delete(jobId), JOB_TTL_MS).unref();
     return job;
 }
 
@@ -255,9 +256,12 @@ async function bulkOnboardEmployees({ companyId, requesterRole, fileBuffer, invi
                 try {
                     
                     if (!VALID_INVITE_ROLES.includes(row.role)) {
-                        row.role = 'member';
                         job.warnings.push({ email: row.email, warning: `Invalid role '${row.role}' — defaulted to member` });
+                        row.role = 'member';
                     }
+                    // The same ceiling as a single invite: nobody hands out a role above their own.
+                    const roleError = assignRoleError({ companyRole: requesterRole }, row.role);
+                    if (roleError) throw new Error(roleError);
 
                     
                     const departmentIds = [];

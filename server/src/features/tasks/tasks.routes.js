@@ -1,6 +1,6 @@
 const express = require('express');
 const { requireCompanyPermission } = require('../../shared/companyPermissions');
-const { requireWorkspaceFeature, resolvers } = require('../../shared/workspaceFeatures');
+const { requireWorkspaceFeature } = require('../../shared/workspaceFeatures');
 const router = express.Router();
 const tasksController = require('./tasks.controller');
 const requireAuth = require('../../shared/middleware/auth');
