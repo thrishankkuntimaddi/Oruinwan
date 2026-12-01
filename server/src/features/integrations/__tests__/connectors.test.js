@@ -9,6 +9,10 @@
 process.env.SERVER_KEK = process.env.SERVER_KEK || 'ab'.repeat(32);
 
 jest.mock('axios');
+// The address check resolves DNS in real use; here private ranges are refused by pattern.
+jest.mock('../../../modules/linkPreview/linkPreview.service', () => ({
+  assertNotSSRF: jest.fn(async (url) => { if (/\/\/(10\.|192\.168\.|169\.254\.)/.test(url)) throw new Error('private address'); }),
+}));
 
 const crypto = require('crypto');
 const axios = require('axios');
@@ -437,5 +441,15 @@ describe('Zapier / Make / n8n', () => {
     expect(b[2]).toMatchObject({ type: 'task.create', explicit: true, channelId: 'chDefault', title: 'Call Bob' });
     expect(b[0].data).toMatchObject({ webhookType: 'n8n', text: 'Hi' });
     expect(() => CONNECTORS.make.parseWebhook({ payload: { task: { title: 'x' } }, ctx: ctx({ routes: [] }) })).toThrow(/default channel/);
+  });
+});
+
+describe('connector addresses', () => {
+  test('a self-hosted address on a private network is refused before any request', async () => {
+    const http = require('../connectors/http');
+    axios.mockClear?.();
+    await expect(http.request({ label: 'GitLab', method: 'get', url: 'https://10.1.2.3/api/v4/user' }))
+      .rejects.toMatchObject({ status: 400, code: 'INTEGRATION_ADDRESS_BLOCKED' });
+    expect(axios).not.toHaveBeenCalled();
   });
 });
