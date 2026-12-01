@@ -10,6 +10,8 @@ const requireAuth = require('../../shared/middleware/auth');
 const requireCompanyMember = require('../../shared/middleware/requireCompanyMember');
 const requireWorkspaceMember = require('../../shared/middleware/requireWorkspaceMember');
 const enforceRoleCeiling = require('../../shared/middleware/enforceRoleCeiling');
+// Export and clone read the whole workspace: 10 an hour per person.
+const heavyLimit = require('../../shared/middleware/userRateLimit').userRateLimit({ windowMs: 3_600_000, max: 10, message: 'Too many exports, try again later.' });
 
 
 const memberGatePersonal = [requireAuth, requireWorkspaceMember];
@@ -126,9 +128,9 @@ router.post('/:id/unarchive', requireAuth, lifecycle.unarchiveWorkspace);
 const workspacePermissionsRouter = require('../workspace-permissions/workspace-permissions.routes');
 router.use('/:id', workspacePermissionsRouter);
 
-router.post('/:id/clone', ...adminGatePersonal, planGuards.workspaceCreate, workspaceController.cloneWorkspace);
+router.post('/:id/clone', ...adminGatePersonal, heavyLimit, planGuards.workspaceCreate, workspaceController.cloneWorkspace);
 
-router.get('/:id/export', ...adminGatePersonal, workspaceController.exportWorkspace); // includes private channels: admins only
+router.get('/:id/export', ...adminGatePersonal, heavyLimit, workspaceController.exportWorkspace); // includes private channels: admins only
 
 router.post('/import', requireAuth, planGuards.workspaceCreate, workspaceController.importWorkspace);
 

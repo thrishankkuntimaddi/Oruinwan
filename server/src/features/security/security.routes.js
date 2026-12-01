@@ -119,7 +119,7 @@ router.get('/audit-logs', ...gate, auditQueryValidation, async (req, res) => {
     }
 });
 
-router.get('/audit-logs/export', ...gate, async (req, res) => {
+router.get('/audit-logs/export', ...gate, require('../../shared/middleware/userRateLimit').userRateLimit({ windowMs: 3_600_000, max: 10, message: 'Too many exports, try again later.' }), async (req, res) => {
     try {
         const { format = 'json' } = req.query;
 
