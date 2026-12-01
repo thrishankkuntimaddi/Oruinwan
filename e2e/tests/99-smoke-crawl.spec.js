@@ -73,6 +73,21 @@ async function checkPage(page, state, problems, label) {
   if (overflow > 4) problems.push({ who: label, where: state.where, kind: 'sideways scroll', detail: `${overflow}px wider than the window` });
 }
 
+/**
+ * Where a frozen tab's script is stuck: pause it in the debugger and list the top frames.
+ * "not running script" means the tab hangs without a script loop (layout, a native call).
+ */
+async function frozenStack(cdp) {
+  if (!cdp) return '(no debugger)';
+  const paused = new Promise((resolve) => cdp.once('Debugger.paused', resolve));
+  await cdp.send('Debugger.pause').catch(() => {});
+  const ev = await Promise.race([paused, new Promise((r) => setTimeout(() => r(null), 5_000))]);
+  if (!ev) return '(not running script)';
+  const frames = ev.callFrames.slice(0, 15).map((f) => `  ${f.functionName || '(anonymous)'} ${String(f.url).replace(/^.*?\/(src|node_modules)\//, '$1/')}:${f.location.lineNumber + 1}`);
+  await cdp.send('Debugger.resume').catch(() => {});
+  return frames.join('\n');
+}
+
 function report(problems) {
   if (!problems.length) return;
   const lines = problems.map((p) => `- [${p.who}] ${p.where} · ${p.kind}: ${p.detail.replace(/\n/g, ' ')}`);
@@ -199,6 +214,9 @@ test.describe('smoke crawl', () => {
   async function crawl(page, label, paths, problems) {
     const found = [];
     const state = watch(page, found, label);
+    // A debugger on the tab, so a page that freezes can say where its script is stuck.
+    const cdp = await page.context().newCDPSession(page).catch(() => null);
+    if (cdp) await cdp.send('Debugger.enable').catch(() => {});
     page.setDefaultNavigationTimeout(30_000);
     page.setDefaultTimeout(20_000);
     const visit = async (path) => {
@@ -213,9 +231,11 @@ test.describe('smoke crawl', () => {
       } catch (err) {
         found.push({ who: label, where: path, kind: 'did not load', detail: err.message.split('\n')[0] });
         if (/frozen/.test(err.message)) {
+          const stack = await frozenStack(cdp);
+          console.log(`[crawl] ${label} ${path} FROZE; script at:\n${stack}`);
           // Start the next visit from a fresh tab; the frozen one can't navigate.
           await page.close().catch(() => {});
-          throw Object.assign(new Error(`[${label}] ${path} froze the page`), { frozen: path });
+          throw Object.assign(new Error(`[${label}] ${path} froze the page; script at:\n${stack}`), { frozen: path });
         }
       } finally {
         clearTimeout(timer);
