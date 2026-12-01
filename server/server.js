@@ -132,8 +132,6 @@ const [jsonSmall, formSmall] = parsers('5mb');
 const [jsonLarge, formLarge] = parsers('50mb');
 app.use((req, res, next) => (LARGE_BODY.test(req.path) ? jsonLarge : jsonSmall)(req, res, next));
 app.use((req, res, next) => (LARGE_BODY.test(req.path) ? formLarge : formSmall)(req, res, next));
-// A body with MongoDB operator keys ({"$ne": null}) never reaches a handler.
-app.use(require('./src/shared/middleware/rejectOperatorKeys'));
 app.use(cookieParser());
 app.use(require('./src/shared/middleware/securityHeaders').securityHeaders());
 
