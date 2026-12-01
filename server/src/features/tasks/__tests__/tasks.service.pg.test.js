@@ -263,6 +263,12 @@ describe('task list pages (pg)', () => {
         expect(second).toMatchObject({ hasMore: false, nextCursor: null });
     });
 
+    test('open and hasDue narrow the timeline list', async () => {
+        repo.findMany.mockResolvedValueOnce([]);
+        await service.getTasks(ALICE, { workspaceId: WS, open: 'true', hasDue: 'true' });
+        expect(repo.findMany.mock.calls[0][0]).toMatchObject({ statusNotIn: ['done', 'cancelled'], hasDue: true });
+    });
+
     test('narrows the list to one sprint and refuses a bad id', async () => {
         repo.findMany.mockResolvedValueOnce([]);
         await service.getTasks(ALICE, { workspaceId: WS, sprintId: '64b0000000000000000005a1' });

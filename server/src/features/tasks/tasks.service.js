@@ -244,6 +244,9 @@ async function getTasks(userId, filters = {}) {
         if (typeof id !== 'string' || !isObjectId(id)) throw httpError(400, `Invalid ${field}`);
         query[field] = new mongoose.Types.ObjectId(id);
     }
+    // open=true: not done or cancelled (an explicit status wins). hasDue=true: has a due date.
+    if ((filters.open === true || filters.open === 'true') && !query.status) query.status = { $nin: ['done', 'cancelled'] };
+    if (filters.hasDue === true || filters.hasDue === 'true') query.dueDate = { $ne: null };
     // q: a ticket key ("ENG-42"), a label, or words from the title/description.
     if (typeof q === 'string' && q.trim()) {
         const { safeRegex } = require('../../shared/utils/escapeRegex');

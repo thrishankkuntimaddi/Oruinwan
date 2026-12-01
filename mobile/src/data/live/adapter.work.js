@@ -483,14 +483,17 @@ export const workAdapter = {
     return mapPlanningTask(data.task || data);
   },
   /**
-   * Tasks (subtasks included) with planning fields. With no filter: every task, for milestones
-   * and the timeline. { sprintId }: one sprint's tasks (the sprint board, however big the
-   * workspace). { q, limit }: tasks matching a search (picking tasks to add to a sprint).
+   * Tasks (subtasks included) with planning fields, always narrowed so a big workspace never
+   * loads everything: { sprintId } one sprint's tasks (the sprint board); { q, limit } tasks
+   * matching a search (adding to a sprint); { open, hasDue } open tasks with a due date (the
+   * timeline). Without a filter: the whole list (kept for callers that really need it).
    */
-  async planningTasks(ws, { sprintId, q, limit } = {}) {
+  async planningTasks(ws, { sprintId, q, limit, open, hasDue } = {}) {
     const params = { workspaceId: ws, includeSubtasks: 'true' };
     if (sprintId) params.sprintId = sprintId;
     if (q && q.trim()) params.q = q.trim();
+    if (open) params.open = 'true';
+    if (hasDue) params.hasDue = 'true';
     if (sprintId || limit) params.limit = Math.min(limit || 500, 500);
     const data = await api.get('/v2/tasks', params);
     return (data.tasks || []).map(mapPlanningTask);

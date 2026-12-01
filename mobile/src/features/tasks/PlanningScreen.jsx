@@ -65,9 +65,10 @@ const MILESTONE_TONE = { not_started: 'text-text-2', in_progress: 'text-info', a
 
 const fmtDate = (v) => (v ? new Date(v).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '—');
 
-export function usePlanningTasks() {
+/** Open tasks with a due date, for the timeline: up to 500, never the whole workspace. */
+export function useTimelineTasks() {
   const ws = useSession((s) => s.workspaceId);
-  return useQuery(ws && `planning:${ws}`, () => api().planningTasks(ws));
+  return useQuery(ws && `planning:${ws}:timeline`, () => api().planningTasks(ws, { open: true, hasDue: true, limit: 500 }));
 }
 
 function Progress({ percent }) {
@@ -115,7 +116,9 @@ function NewSprintSheet({ open, onClose }) {
   );
 }
 
-function SprintsView({ tasks }) {
+// Sprint and milestone progress come from the server's counts (taskCounts), so these views
+// don't load the workspace's tasks.
+function SprintsView() {
   const ws = useSession((s) => s.workspaceId);
   const { data, loading } = useQuery(ws && `sprints:${ws}`, () => api().sprints(ws));
   const [creating, setCreating] = useState(false);
@@ -133,9 +136,8 @@ function SprintsView({ tasks }) {
       ) : list.length ? (
         <RowGroup className="mt-3">
           {list.map((s) => {
-            const board = sprintBoard(tasks, s.id);
-            const total = s.counts?.total ?? board.reduce((n, c) => n + c.items.length, 0);
-            const done = s.counts?.done ?? board.find((c) => c.status === 'done').items.length;
+            const total = s.counts?.total ?? 0;
+            const done = s.counts?.done ?? 0;
             return (
               <Row
                 key={s.id}
@@ -439,7 +441,7 @@ function NewMilestoneSheet({ open, onClose }) {
   );
 }
 
-function MilestonesView({ tasks }) {
+function MilestonesView() {
   const ws = useSession((s) => s.workspaceId);
   const { data, loading } = useQuery(ws && `milestones:${ws}`, () => api().milestones(ws));
   const [creating, setCreating] = useState(false);
@@ -465,7 +467,7 @@ function MilestonesView({ tasks }) {
       ) : data?.length ? (
         <div className="mt-3 space-y-2.5 px-4">
           {data.map((m) => {
-            const p = milestoneProgress(m, tasks);
+            const p = milestoneProgress(m, []);
             return (
               <button key={m.id} type="button" onClick={() => setPicked(m)} className="block w-full rounded-card glass-tile p-4 text-left active:bg-surface-2">
                 <div className="flex items-start gap-3">
@@ -502,9 +504,11 @@ function MilestonesView({ tasks }) {
 
 // ---------------------------------------------------------------- timeline
 
-function TimelineView({ tasks }) {
+function TimelineView() {
   const wide = useWide();
+  const { data: tasks, loading } = useTimelineTasks();
   const { from, days, rows } = useMemo(() => timelineRows((tasks || []).filter((t) => !['done', 'cancelled'].includes(t.status))), [tasks]);
+  if (loading && !tasks) return <SkeletonRows count={4} avatar={false} />;
   if (!rows.length) return <EmptyState icon={GanttChart} title="Nothing on the timeline" body="Open tasks with a due date show up here, from start to due." />;
   const dayWidth = wide ? 44 : 32;
   const width = Math.max(days * dayWidth, 320);
@@ -849,7 +853,6 @@ export function PlanningScreen({ initial }) {
   const views = visiblePlanningViews({ planning: planningOn, designReviews: reviewsOn });
   const [chosen, setView] = useState(() => initial || prefs.get('tasks.planning', 'sprints'));
   const view = views.some((x) => x.value === chosen) ? chosen : views[0].value;
-  const { data: tasks } = usePlanningTasks();
   const pick = (v) => {
     prefs.set('tasks.planning', v);
     setView(v);
@@ -863,11 +866,11 @@ export function PlanningScreen({ initial }) {
         </p>
       </Header>
       <Body fluid={view === 'timeline'} onRefresh={() => invalidate('planning', 'sprints', 'milestones', 'workload', 'templates', 'timereport', 'designReviews')}>
-        {view === 'sprints' && <SprintsView tasks={tasks || []} />}
-        {view === 'milestones' && <MilestonesView tasks={tasks || []} />}
+        {view === 'sprints' && <SprintsView />}
+        {view === 'milestones' && <MilestonesView />}
         {view === 'timeline' && (
           <Section title="Open tasks by due date">
-            <TimelineView tasks={tasks || []} />
+            <TimelineView />
           </Section>
         )}
         {view === 'workload' && <WorkloadView />}

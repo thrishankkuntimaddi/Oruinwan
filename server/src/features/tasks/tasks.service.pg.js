@@ -136,6 +136,9 @@ function createPgTaskService({ validateWorkspaceMember, getUserChannels, isWorks
             if (typeof id !== 'string' || !isObjectId(id)) throw httpError(400, `Invalid ${field}`);
             filter[field] = id;
         }
+        // open=true: not done or cancelled (an explicit status wins). hasDue=true: has a due date.
+        if ((filters.open === true || filters.open === 'true') && !filter.status) filter.statusNotIn = ['done', 'cancelled'];
+        if (filters.hasDue === true || filters.hasDue === 'true') filter.hasDue = true;
         if (typeof q === 'string' && q.trim()) filter.search = q.trim().slice(0, MAX_SEARCH);
         const paging = parsePaging(filters);
         if (!paging) {

@@ -48,6 +48,16 @@ describe('tasks repository (SQL)', () => {
         expect(pool.statements.filter((s) => /task_assignees WHERE task_id = ANY/.test(s.text))).toHaveLength(1);
     });
 
+    test('the timeline filters: not done or cancelled, and only tasks with a due date', async () => {
+        const pool = fakePool(() => []);
+        postgres._setPoolForTests(pool);
+        await repo.findMany({ workspace: 'w1', statusNotIn: ['done', 'cancelled'], hasDue: true, limit: 500 });
+        const sel = pool.statements.find((st) => /SELECT t\.id/.test(st.text));
+        expect(sel.text).toMatch(/NOT \(t\.status = ANY\(\$2\)\)/);
+        expect(sel.text).toMatch(/t\.due_date IS NOT NULL/);
+        expect(sel.params[1]).toEqual(['done', 'cancelled']);
+    });
+
     test('insert writes columns, relations and recurring_next_due inside a transaction', async () => {
         const pool = fakePool((text) => (/SELECT t.id/.test(text) ? [ROW] : []));
         postgres._setPoolForTests(pool);

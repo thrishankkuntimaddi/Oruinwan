@@ -239,6 +239,17 @@ describe('task list pages', () => {
     });
 });
 
+describe('timeline filters', () => {
+    it('open=true leaves out done and cancelled; hasDue=true keeps only dated tasks; a status wins', async () => {
+        await service.getTasks(ALICE, { workspaceId: WS, open: 'true', hasDue: 'true' });
+        const q = Task.find.mock.calls[0][0];
+        expect(q.status).toEqual({ $nin: ['done', 'cancelled'] });
+        expect(q.dueDate).toEqual({ $ne: null });
+        await service.getTasks(ALICE, { workspaceId: WS, open: 'true', status: 'done' });
+        expect(Task.find.mock.calls[1][0].status).toBe('done');
+    });
+});
+
 describe('sprint and milestone filters', () => {
     it('narrows the list to one sprint or milestone and refuses a bad id', async () => {
         await service.getTasks(ALICE, { workspaceId: WS, sprintId: '64b0000000000000000005a1' });
