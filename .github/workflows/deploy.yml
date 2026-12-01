@@ -58,7 +58,7 @@ jobs:
           sha="${RUN_SHA:-$INPUT_SHA}"
           echo "sha=${sha}" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ steps.pick.outputs.sha || 'main' }}
           fetch-depth: 0
@@ -78,11 +78,11 @@ jobs:
           [ -n "${{ secrets.AWS_DEPLOY_ROLE_ARN }}" ] || missing="$missing AWS_DEPLOY_ROLE_ARN(secret)"
           if [ -n "$missing" ]; then echo "::error::Missing repository settings:$missing (docs/DEPLOY.md)"; exit 1; fi
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
 
       # Same image as `docker compose build app` on the server, built here instead.
       - name: Build the image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           load: true
@@ -103,7 +103,7 @@ jobs:
           docker save "$img" | gzip -1 > oruinwan-image.tar.gz
           ls -lh oruinwan-image.tar.gz
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
