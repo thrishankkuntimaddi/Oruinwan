@@ -1,4 +1,5 @@
 const { hydrate } = require("../../identity/hydrate");
+const { safeErrorMessage } = require('../../shared/utils/httpError');
 const SENDER = { type: 'user', fields: ['username', 'profilePicture'] };
 const logger = require('../../../utils/logger');
 const Message = require("../messages/message.model.js");
@@ -409,7 +410,7 @@ exports.summarizeThread = async (req, res) => {
     } catch (err) {
         if (require('../../shared/plans').sendPlanLimit(res, err)) return;
         logger.error('[THREADS] summarizeThread error:', err);
-        return res.status(500).json({ message: 'Thread summary failed', error: err.message });
+        return res.status(500).json({ message: 'Thread summary failed', error: safeErrorMessage(err, 500) });
     }
 };
 

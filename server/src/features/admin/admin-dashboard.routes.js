@@ -1,4 +1,5 @@
 const logger = require('../../../utils/logger');
+const { safeErrorMessage } = require('../../shared/utils/httpError');
 const { replicaRead } = require('../../shared/db');
 const express = require('express');
 const router = express.Router();
@@ -213,7 +214,7 @@ router.get('/workspaces', requireAuth, requireAdmin, async (req, res) => {
         res.json({ workspaces: enhancedWorkspaces });
     } catch (error) {
         logger.error('Admin Dashboard Workspaces Error:', error);
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: 'Server error', error: safeErrorMessage(error, 500) });
     }
 });
 
@@ -235,7 +236,7 @@ router.get('/company-members', requireAuth, requireAdmin, async (req, res) => {
         res.json({ members });
     } catch (error) {
         logger.error('Company Members Error:', error);
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: 'Server error', error: safeErrorMessage(error, 500) });
     }
 });
 
@@ -278,7 +279,7 @@ router.get('/workspaces/:workspaceId/members', requireAuth, requireAdmin, async 
         res.json({ members });
     } catch (error) {
         logger.error('Workspace Members Error:', error);
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: 'Server error', error: safeErrorMessage(error, 500) });
     }
 });
 
@@ -349,7 +350,7 @@ router.post('/workspaces/:workspaceId/members', requireAuth, requireAdmin, async
         });
     } catch (error) {
         logger.error('Add Workspace Member Error:', error);
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: 'Server error', error: safeErrorMessage(error, 500) });
     }
 });
 
@@ -385,7 +386,7 @@ router.delete('/workspaces/:workspaceId/members/:userId', requireAuth, requireAd
         res.json({ message: 'Member removed from workspace' });
     } catch (error) {
         logger.error('Remove Workspace Member Error:', error);
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: 'Server error', error: safeErrorMessage(error, 500) });
     }
 });
 
