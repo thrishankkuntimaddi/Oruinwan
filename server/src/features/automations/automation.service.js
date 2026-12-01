@@ -11,7 +11,9 @@ const {
 const { normalizeSchedule, dueSlot, previewRuns } = require('./automation.schedule');
 
 const _cache = new Map();
-const CACHE_TTL_MS = 5 * 60 * 1000;
+// Per instance: an edit or delete clears it here at once, but other instances notice only when
+// it expires, so keep it short (a disabled automation stops everywhere within 30s).
+const CACHE_TTL_MS = 30 * 1000;
 const _cacheTimestamps = new Map();
 
 const MAX_STEPS = 10;

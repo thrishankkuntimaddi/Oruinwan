@@ -456,7 +456,10 @@ async function fanOutMessage(message, { channel, dm, workspace, sender, type, pa
     const mentionTargets = recipientIds
         .filter(id => mentionedSet.has(id) || (broadcastTo(id) && !mutedIds.has(id)));
     if (mentionTargets.length > 0) {
-        await Promise.allSettled(mentionTargets.map(userId => notificationService.mention(io, {
+        // An @channel in a big channel: load the member list once, notify a few at a time.
+        const members = mentionTargets.length > 1 ? await notificationService.activeMemberIds(workspace) : undefined;
+        if (members === null) return;
+        await notificationService.eachBounded(mentionTargets, userId => notificationService.mention(io, {
             mentionedUserId: userId,
             senderUsername,
             workspaceId: workspace,
@@ -465,7 +468,7 @@ async function fanOutMessage(message, { channel, dm, workspace, sender, type, pa
             snippet,
             preview,
             isEveryone: broadcastTo(userId) && !mentionedSet.has(userId),
-        })));
+        }, { members }));
     }
 }
 

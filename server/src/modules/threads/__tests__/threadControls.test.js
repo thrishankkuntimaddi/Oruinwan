@@ -16,7 +16,7 @@ jest.mock('../threadRead.model', () => ({ updateOne: jest.fn(), find: jest.fn() 
 jest.mock('../../../features/channels/channel.model.js', () => ({ findById: jest.fn(), find: jest.fn() }));
 jest.mock('../../../../models/DMSession', () => ({ findById: jest.fn() }));
 jest.mock('../../../features/channels/channelMute.controller', () => ({ canManageChannel: jest.fn() }));
-jest.mock('../../notifications/notificationService', () => ({ threadAdded: jest.fn().mockResolvedValue([]), threadReply: jest.fn(), mention: jest.fn() }));
+jest.mock('../../notifications/notificationService', () => ({ activeMemberIds: jest.fn(async () => undefined), eachBounded: async (items, fn) => Promise.all(items.map(fn)), threadAdded: jest.fn().mockResolvedValue([]), threadReply: jest.fn(), mention: jest.fn() }));
 jest.mock('../../../identity', () => ({
     users: {
         findById: jest.fn(async (id) => ({ _id: id, username: `name-${id}` })),

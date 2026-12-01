@@ -6,7 +6,7 @@
 jest.mock('../../messages/message.model.js', () => ({ create: jest.fn(), findByIdAndUpdate: jest.fn(), updateOne: jest.fn(), findById: jest.fn() }));
 jest.mock('../../../features/channels/channel.model.js', () => ({ findById: jest.fn() }));
 jest.mock('../../../../models/DMSession', () => ({ findById: jest.fn() }));
-jest.mock('../../notifications/notificationService', () => ({ mention: jest.fn(), threadReply: jest.fn() }));
+jest.mock('../../notifications/notificationService', () => ({ activeMemberIds: jest.fn(async () => undefined), eachBounded: async (items, fn) => Promise.all(items.map(fn)), mention: jest.fn(), threadReply: jest.fn() }));
 jest.mock('../../../identity', () => ({
     users: { findManyByIds: jest.fn(async () => new Map()) },
     workspaces: {
@@ -68,6 +68,8 @@ test('@everyone in the reply works like @channel: every member but the replier',
     await postEncryptedReply(fakeIo(), { parent, senderId: 'alice', ciphertext: 'CT', messageIv: 'IV', mentionText: '@everyone' });
     const notified = notificationService.mention.mock.calls.map(([, a]) => a.mentionedUserId).sort();
     expect(notified).toEqual(['bob', 'carol']);
+    // The member list is loaded once for the whole broadcast, not once per person.
+    expect(notificationService.activeMemberIds).toHaveBeenCalledTimes(1);
     expect(getBulkPresenceAsync).not.toHaveBeenCalled();
 });
 

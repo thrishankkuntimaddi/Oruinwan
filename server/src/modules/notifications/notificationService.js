@@ -334,6 +334,25 @@ async function mergeLegacyChatNotifications({ limit = 20000 } = {}) {
     return removed;
 }
 
+const FAN_OUT_CONCURRENCY = 25;
+
+/**
+ * fn over every item, a bounded number at a time (results in item order). Notifying a big
+ * channel must not open thousands of database and push calls at once.
+ */
+async function eachBounded(items, fn, limit = FAN_OUT_CONCURRENCY) {
+    const out = new Array(items.length).fill(null);
+    let next = 0;
+    const worker = async () => {
+        while (next < items.length) {
+            const i = next++;
+            try { out[i] = await fn(items[i], i); } catch (err) { logger.warn('[notificationService] fan-out item failed:', err?.message); }
+        }
+    };
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+    return out;
+}
+
 async function createMany(io, recipients, payload) {
     const unique = [...new Set((recipients || []).filter(Boolean).map(String))];
     if (!unique.length || !payload?.workspaceId) return [];
@@ -345,13 +364,12 @@ async function createMany(io, recipients, payload) {
         return [];
     }
     if (!members) return [];
-    const results = await Promise.allSettled(
-        unique.map(recipientId => create(io, { ...payload, recipient: recipientId }, { members }))
-    );
-    return results.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value);
+    const out = await eachBounded(unique, (recipientId) => create(io, { ...payload, recipient: recipientId }, { members }));
+    return out.filter(Boolean);
 }
 
-async function mention(io, { mentionedUserId, senderUsername, workspaceId, channelName, channelId, dmSessionId, snippet, preview, isEveryone = false, parentMessageId = null }) {
+/** opts.members: the workspace's active member ids, when the caller notifies many people at once. */
+async function mention(io, { mentionedUserId, senderUsername, workspaceId, channelName, channelId, dmSessionId, snippet, preview, isEveryone = false, parentMessageId = null }, opts = {}) {
     const where = channelName ? `in #${channelName}` : 'in a direct message';
     return create(io, {
         recipient: mentionedUserId,
@@ -361,7 +379,7 @@ async function mention(io, { mentionedUserId, senderUsername, workspaceId, chann
         body: snippet ? `${where} — "${snippet}"` : where,
         link: channelId ? `/channel/${channelId}${parentMessageId ? `?thread=${parentMessageId}` : ''}` : (dmSessionId ? `/dm/${dmSessionId}${parentMessageId ? `?thread=${parentMessageId}` : ''}` : null),
         meta: { senderUsername, channelName, channelId, dmSessionId, preview, isEveryone, ...(parentMessageId && { parentMessageId: String(parentMessageId) }) },
-    });
+    }, opts);
 }
 
 async function dmReceived(io, { recipientId, senderId, senderUsername, senderAvatar, workspaceId, dmSessionId, snippet, preview, kind = 'message' }) {
@@ -651,6 +669,7 @@ module.exports = {
     priorityLabel,
     taskLink,
     activeMemberIds,
+    eachBounded,
     emitToUser,
     groupKeyFor,
     markConversationRead,
