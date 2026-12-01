@@ -12,7 +12,11 @@ const WORKSPACE_VISIBLE = { $nor: [{ dmSessionId: { $ne: null } }, { kind: 'hudd
 async function search(query, workspaceId, context = {}) {
     if (!query || !workspaceId) return { results: [], cached: false };
 
-    const regex = new RegExp(query.split(/\s+/).join('|'), 'i');
+    // Each word matched literally (a word like "(a+)+" must not become a pattern).
+    const { escapeRegex } = require('../../../shared/utils/escapeRegex');
+    const words = String(query).trim().split(/\s+/).filter(Boolean).slice(0, 12).map((w) => escapeRegex(w.slice(0, 60)));
+    if (!words.length) return { results: [], cached: false };
+    const regex = new RegExp(words.join('|'), 'i');
 
     
     const messages = [];

@@ -54,12 +54,14 @@ async function getUpdates(companyId, { type, priority, search, limit = 50, page 
 
     if (type) filter.type = type;
     if (priority) filter.priority = priority;
-    if (search) {
-        const rx = new RegExp(search, 'i');
+    if (typeof search === 'string' && search.trim()) {
+        // Literal text, never a pattern: a crafted regex could stall the database.
+        const rx = require('../../shared/utils/escapeRegex').safeRegex(search.slice(0, 200));
         filter.$or = [{ message: rx }, { title: rx }];
     }
 
-    const skip = (parseInt(page) - 1) * clampLimit(limit, { def: 50, max: 100 });
+    const pageNo = Math.max(1, parseInt(page, 10) || 1);
+    const skip = (pageNo - 1) * clampLimit(limit, { def: 50, max: 100 });
 
     const [updates, total] = await Promise.all([
         Update.find(filter)
@@ -71,7 +73,7 @@ async function getUpdates(companyId, { type, priority, search, limit = 50, page 
         Update.countDocuments(filter),
     ]);
 
-    return { updates, total, page: parseInt(page), limit: clampLimit(limit, { def: 50, max: 100 }) };
+    return { updates, total, page: pageNo, limit: clampLimit(limit, { def: 50, max: 100 }) };
 }
 
 async function deleteUpdate({ updateId, companyId, requesterId, requesterRole, io }) {
