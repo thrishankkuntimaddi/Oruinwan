@@ -205,6 +205,9 @@ export const AuthProvider = ({ children }) => {
     })();
   };
 
+  const loadUserOnce = useRef(null);
+  loadUserOnce.current = () => loadUser();
+
   useEffect(() => {
     
     setOnTokenRefreshed((newToken) => {
@@ -221,7 +224,7 @@ export const AuthProvider = ({ children }) => {
 
     // The product website has no server: nobody is signed in there.
     if (IS_SITE) setLoading(false);
-    else loadUser();
+    else loadUserOnce.current();
 
     return () => {
       window.removeEventListener('auth:force-logout', handleForceLogout);

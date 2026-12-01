@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Search, X, User, Hash } from "lucide-react";
 import { useContacts } from "../../../../contexts/ContactsContext";
 import { useWorkspace } from "../../../../contexts/WorkspaceContext";
@@ -7,7 +7,7 @@ import logger from '../../../../utils/logger';
 
 const FONT = 'Inter, system-ui, -apple-system, sans-serif';
 
-export default function ForwardMessageModal({ onClose, onForward, currentChatId, currentChatType }) {
+export default function ForwardMessageModal({ onClose, onForward, currentChatId }) {
     const { channels } = useContacts();
     const { activeWorkspace } = useWorkspace();
     const [activeTab,        setActiveTab]        = useState('channels');
@@ -16,9 +16,10 @@ export default function ForwardMessageModal({ onClose, onForward, currentChatId,
     const [workspaceMembers, setWorkspaceMembers] = useState([]);
     const [loading,          setLoading]          = useState(false);
 
+    const loadMembers = useRef(null);
+    loadMembers.current = () => loadWorkspaceMembers();
     useEffect(() => {
-        if (activeTab === 'dms' && activeWorkspace) loadWorkspaceMembers();
-        
+        if (activeTab === 'dms' && activeWorkspace) loadMembers.current();
     }, [activeTab, activeWorkspace]);
 
     const loadWorkspaceMembers = async () => {

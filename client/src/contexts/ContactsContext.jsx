@@ -255,7 +255,7 @@ export default function ContactsProvider({ children }) {
       setChannels(prev => prev.filter(ch => ch.id !== data.channelId));
     };
 
-    const handleInvited = (data) => {
+    const handleInvited = () => {
       
       
       const currentWsId = getCurrentWorkspaceId();
@@ -269,7 +269,7 @@ export default function ContactsProvider({ children }) {
       setChannels(prev => prev.filter(ch => ch.id !== data.channelId));
     };
 
-    const handleNewDMSession = (data) => {
+    const handleNewDMSession = () => {
 
       
       const currentWsId = getCurrentWorkspaceId();

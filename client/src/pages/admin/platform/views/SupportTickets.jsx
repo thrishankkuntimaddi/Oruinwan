@@ -161,7 +161,6 @@ const SupportTickets = () => {
 
 const TicketListItem = ({ ticket, selected, onClick }) => {
     const [hov, setHov] = React.useState(false);
-    const st = statusStyle(ticket.status);
     return (
         <div
             onClick={onClick}

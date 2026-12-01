@@ -6,7 +6,7 @@ const avatarColor = (name = '') => {
     return palette[name.charCodeAt(0) % palette.length];
 };
 
-export default function MentionAutocomplete({ suggestions, selectedIndex, onSelect, onClose }) {
+export default function MentionAutocomplete({ suggestions, selectedIndex, onSelect }) {
     const listRef = useRef(null);
 
     useEffect(() => {

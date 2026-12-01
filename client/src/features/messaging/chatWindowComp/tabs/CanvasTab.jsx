@@ -260,10 +260,10 @@ export default function CanvasTab({ tab, onSave, connected, socket, channelId, c
             emojiRef.current = tab.emoji || '📄';
             setCoverColor(tab.coverColor || DEFAULT_COVER);
             coverRef.current = tab.coverColor || DEFAULT_COVER;
-            setLastSaved(tab.lastEditedAt || null);
         }
         isRemoteUpdate.current = false;
     }, [tab._id, tab.content, tab.emoji, tab.coverColor]);
+    useEffect(() => { setLastSaved(tab.lastEditedAt || null); }, [tab._id, tab.lastEditedAt]);
 
     
     const triggerSave = useCallback((updates = {}) => {
@@ -319,10 +319,14 @@ export default function CanvasTab({ tab, onSave, connected, socket, channelId, c
         }
     };
 
+    // An edit still waiting to save is flushed on close, through the latest onSave (the tab
+    // may have changed since this component first rendered).
+    const onSaveRef = useRef(onSave);
+    onSaveRef.current = onSave;
     useEffect(() => () => {
         if (saveTimeoutRef.current) {
             clearTimeout(saveTimeoutRef.current);
-            onSave({ content: contentRef.current, emoji: emojiRef.current, coverColor: coverRef.current, wordCount: countWords(contentRef.current) });
+            onSaveRef.current({ content: contentRef.current, emoji: emojiRef.current, coverColor: coverRef.current, wordCount: countWords(contentRef.current) });
         }
     }, []); 
 

@@ -5,7 +5,6 @@ import { useParams } from "react-router-dom";
 import CreateChannelModal from "./CreateChannelModal";
 import JoinChannelModal from "./JoinChannelModal";
 import NewDMModal from "./NewDMModal";
-import { AuthContext } from "../../contexts/AuthContext";
 import { SocketContext } from "../../contexts/SocketContext";
 
 import { channelService } from "../../services/channelService";
@@ -42,8 +41,6 @@ export default function MessageList({ onSelectChat }) {
   
   const loadAllChats = useCallback(async () => {
     try {
-      const token = localStorage.getItem("accessToken");
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
       
       const chatsRes = await api.get(`/api/chat/list`);
@@ -504,8 +501,6 @@ export default function MessageList({ onSelectChat }) {
           
           if (!item.isUserEntry) {
             try {
-              const token = localStorage.getItem("accessToken");
-              const headers = token ? { Authorization: `Bearer ${token}` } : {};
               await api.post(`/api/chat/reset-unread`, {
                 type: item.type,
                 id: item.id

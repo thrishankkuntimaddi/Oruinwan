@@ -39,7 +39,6 @@ const SECTION_LEADS = {
     'Danger zone': 'Transfer ownership, archive or delete the workspace.',
 };
 
-const PERMISSION_KEYS = ['allowMemberChannelCreation', 'membersMayInvite'];
 // Channel creation is on unless turned off; member invites are off unless turned on (as the
 // server treats them; unlimited workspaces let everyone invite).
 export const permissionsFrom = (ws) => ({
@@ -82,7 +81,7 @@ const WorkspaceSettingsModal = ({ showSettingsModal, setShowSettingsModal, setSh
     const [members, setMembers] = useState([]);
     const [loadingMembers, setLoadingMembers] = useState(true);
     const [openMemberDropdown, setOpenMemberDropdown] = useState(null);
-    const [memberActionLoading, setMemberActionLoading] = useState({});
+    const [memberActionLoading] = useState({});
 
     
     const [stats, setStats] = useState(null);

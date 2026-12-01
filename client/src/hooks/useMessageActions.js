@@ -353,7 +353,7 @@ export function useMessageActions(conversationId, conversationType, workspaceId 
             logger.error('Error deleting message:', err);
             return { success: false, error: err.response?.data?.message };
         }
-    }, [conversationId, socket]);
+    }, [socket]);
 
     
     const pinMessage = useCallback(async (messageId) => {

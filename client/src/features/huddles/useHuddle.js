@@ -378,7 +378,7 @@ export function useHuddle({ channelId, dmId, workspaceId, currentUser, socket, o
      */
     const sendVideoTrack = useCallback(async (track) => {
         const stream = localStreamRef.current;
-        await Promise.all(Object.entries(peersRef.current).map(async ([userId, entry]) => {
+        await Promise.all(Object.entries(peersRef.current).map(async ([, entry]) => {
             const sender = entry.pc.getSenders().find(s => s.track?.kind === 'video')
                 || entry.pc.getTransceivers?.().find(t => t.receiver?.track?.kind === 'video' && t.sender && !t.sender.track && t.direction !== 'recvonly')?.sender;
             if (sender) {

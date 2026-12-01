@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { Sparkles, Loader2, Copy, Check, RefreshCw } from 'lucide-react';
 import api from '@services/api';
 import ToolbarModalShell, { PrimaryButton, SecondaryButton } from './ToolbarModalShell';
@@ -57,7 +57,10 @@ export default function ThreadSummaryModal({ msg, conversationId, conversationTy
     }, [messageId, conversationId, conversationType, msg, workspaceId]);
 
     // Runs once per opened message.
-    useEffect(() => { run(); }, [messageId]);
+
+    const runOnce = useRef(null);
+    runOnce.current = () => run();
+    useEffect(() => { runOnce.current(); }, [messageId]);
 
     const copy = async () => {
         try {

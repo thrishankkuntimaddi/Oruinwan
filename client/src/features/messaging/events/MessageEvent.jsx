@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import ChannelMessageItem from '../chatWindowComp/messages/ChannelMessageItem';
 import DMMessageItem from '../chatWindowComp/messages/DMMessageItem';
 import { getAvatarUrl } from '../../../utils/avatarUtils';
@@ -14,13 +14,10 @@ function MessageEvent({
     actions = {},
     onThreadOpen,
     onReply,       
-    replyingTo,
-    onCancelReply,
     currentUserId,
     isDM = false,
     openMsgMenuId,
     toggleMsgMenu,
-    setOpenMsgMenuId,
     threadCounts = {} 
 }) {
     
@@ -67,7 +64,8 @@ function MessageEvent({
     
     const [decryptedRepliedTo, setDecryptedRepliedTo] = useState(immediateRepliedTo);
 
-    useEffect(() => {
+    const loadQuote = useRef(null);
+    loadQuote.current = (() => {
         setDecryptedRepliedTo(immediateRepliedTo);
 
         
@@ -127,8 +125,9 @@ function MessageEvent({
         })();
 
         return () => { cancelled = true; };
-        
-    }, [event._id || event.id]);
+    });
+    const eventKey = event._id || event.id;
+    useEffect(() => loadQuote.current(), [eventKey]);
 
     const ATTACHMENT_TYPES = ['image', 'video', 'file', 'voice'];
     const msgType = event.type || event.payload?.type || 'message';

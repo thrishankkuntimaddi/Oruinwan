@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -86,12 +86,10 @@ const ProfileMenu = ({ onClose }) => {
     }
   }, [user]);
 
-  
+  const loadSessions = useRef(null);
+  loadSessions.current = () => fetchSessions();
   useEffect(() => {
-    if (view === "security") {
-      fetchSessions();
-    }
-    
+    if (view === "security") loadSessions.current();
   }, [view]);
 
   

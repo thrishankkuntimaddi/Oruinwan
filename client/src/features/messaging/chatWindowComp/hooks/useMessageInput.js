@@ -10,7 +10,7 @@ export default function useMessageInput({ setNewMessage, setShowEmoji }) {
         setShowEmoji(false);
     }, [setNewMessage, setShowEmoji]);
 
-    const handleAttach = useCallback((file) => {
+    const handleAttach = useCallback(() => {
         
     }, []);
 

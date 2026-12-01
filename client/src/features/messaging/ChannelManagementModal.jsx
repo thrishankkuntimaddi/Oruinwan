@@ -59,8 +59,6 @@ export default function ChannelManagementModal({ channel, onClose, currentUserId
     const loadMembers = useCallback(async () => {
         if (!channel?.id) return;
         try {
-            const token = localStorage.getItem("accessToken");
-            const headers = token ? { Authorization: `Bearer ${token}` } : {};
             const res = await api.get(`/api/channels/${channel.id}/members`);
             setMembers(res.data.members || []);
         } catch (err) {
@@ -71,8 +69,6 @@ export default function ChannelManagementModal({ channel, onClose, currentUserId
     const loadAllUsers = useCallback(async () => {
         if (!channel?.workspaceId) return;
         try {
-            const token = localStorage.getItem("accessToken");
-            const headers = token ? { Authorization: `Bearer ${token}` } : {};
             const res = await api.get(`/api/workspaces/${channel.workspaceId}/all-members`);
             setAllUsers(res.data.members || []);
         } catch (err) {
@@ -111,8 +107,6 @@ export default function ChannelManagementModal({ channel, onClose, currentUserId
         if (!userId) return;
         setLoading(true);
         try {
-            const token = localStorage.getItem("accessToken");
-            const headers = token ? { Authorization: `Bearer ${token}` } : {};
             await api.post(`/api/channels/${channel.id}/invite`, { userId });
             loadMembers();
         } catch (err) {
@@ -131,8 +125,6 @@ export default function ChannelManagementModal({ channel, onClose, currentUserId
         if (!memberToRemove) return;
         setLoading(true);
         try {
-            const token = localStorage.getItem("accessToken");
-            const headers = token ? { Authorization: `Bearer ${token}` } : {};
             await api.post(`/api/channels/${channel.id}/remove-member`, { userId: memberToRemove });
             showToast("Member removed successfully", "success");
             setMemberToRemove(null);
@@ -153,8 +145,6 @@ export default function ChannelManagementModal({ channel, onClose, currentUserId
         if (!memberToPromote) return;
         setLoading(true);
         try {
-            const token = localStorage.getItem("accessToken");
-            const headers = token ? { Authorization: `Bearer ${token}` } : {};
             await api.post(`/api/channels/${channel.id}/assign-admin`, { userId: memberToPromote });
             showToast("Member promoted to admin successfully", "success");
             setMemberToPromote(null);
@@ -175,8 +165,6 @@ export default function ChannelManagementModal({ channel, onClose, currentUserId
         if (!memberToDemote) return;
         setLoading(true);
         try {
-            const token = localStorage.getItem("accessToken");
-            const headers = token ? { Authorization: `Bearer ${token}` } : {};
             await api.post(`/api/channels/${channel.id}/demote-admin`, { userId: memberToDemote });
             const isSelf = String(memberToDemote) === String(currentUserId);
             showToast(isSelf ? "You have withdrawn as admin" : "Admin demoted to member successfully", "success");
@@ -200,8 +188,6 @@ export default function ChannelManagementModal({ channel, onClose, currentUserId
 
         setLoading(true);
         try {
-            const token = localStorage.getItem("accessToken");
-            const headers = token ? { Authorization: `Bearer ${token}` } : {};
             const newPrivacy = !channel.isPrivate;
             await api.patch(`/api/channels/${channel.id}/privacy`, { isPrivate: newPrivacy });
             showToast(
@@ -222,8 +208,6 @@ export default function ChannelManagementModal({ channel, onClose, currentUserId
     const handleTogglePublic = async (newIsPublic) => {
         setLoading(true);
         try {
-            const token = localStorage.getItem("accessToken");
-            const headers = token ? { Authorization: `Bearer ${token}` } : {};
             await api.patch(`/api/channels/${channel.id}/make-public`, { isPublic: newIsPublic });
             showToast(
                 newIsPublic
@@ -249,8 +233,6 @@ export default function ChannelManagementModal({ channel, onClose, currentUserId
 
         setLoading(true);
         try {
-            const token = localStorage.getItem("accessToken");
-            const headers = token ? { Authorization: `Bearer ${token}` } : {};
             await api.delete(`/api/channels/${channel.id}`);
             showToast(`Channel ${channel.name} has been permanently deleted`, "success");
             setTimeout(() => {
@@ -271,8 +253,6 @@ export default function ChannelManagementModal({ channel, onClose, currentUserId
     const confirmClearMessages = async () => {
         setLoading(true);
         try {
-            const token = localStorage.getItem("accessToken");
-            const headers = token ? { Authorization: `Bearer ${token}` } : {};
             await api.delete(`/api/channels/${channel.id}/messages`);
             showToast("All messages have been cleared from this channel", "success");
             setShowClearMessagesConfirm(false);
@@ -297,8 +277,6 @@ export default function ChannelManagementModal({ channel, onClose, currentUserId
 
         setLoading(true);
         try {
-            const token = localStorage.getItem("accessToken");
-            const headers = token ? { Authorization: `Bearer ${token}` } : {};
             await api.patch(`/api/channels/${channel.id}/name`, { name: editedName });
             showToast("Channel name updated successfully", "success");
             setIsEditingName(false);
@@ -320,8 +298,6 @@ export default function ChannelManagementModal({ channel, onClose, currentUserId
 
         setLoading(true);
         try {
-            const token = localStorage.getItem("accessToken");
-            const headers = token ? { Authorization: `Bearer ${token}` } : {};
             await api.patch(`/api/channels/${channel.id}/description`, { description: editedDescription });
             showToast("Channel description updated successfully", "success");
             setIsEditingDescription(false);
