@@ -29,6 +29,7 @@ jest.mock('../../ai/aiChat.model', () => ({ deleteMany: jest.fn().mockResolvedVa
 jest.mock('../../ai/ai.knowledge.service', () => ({ forgetSources: jest.fn().mockResolvedValue(1) }));
 jest.mock('../../../modules/notifications/notificationPreference.model', () => ({ deleteMany: jest.fn().mockResolvedValue({ deletedCount: 0 }) }));
 jest.mock('../../../socket/getIO', () => ({ getIO: () => null }));
+jest.mock('../../auth/reauth', () => ({ confirmIdentity: jest.fn(async () => ({})) }));
 
 const { eraseIdentity } = require('../../../identity/queries/security');
 const Task = require('../../../../models/Task');

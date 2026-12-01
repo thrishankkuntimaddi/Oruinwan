@@ -677,9 +677,10 @@ export const liveAdapter = {
    * company-managed accounts and accounts under legal hold with a readable message. The
    * session ends here too, so the sign-out that follows makes no further calls as this user.
    */
-  async deleteAccount() {
+  async deleteAccount(password) {
     await settleRefresh();
-    await api.del('/users/me');
+    // The server asks for the password (or a recent sign-in without one) before erasing.
+    await api.del('/users/me', password ? { password } : undefined);
     disconnectRealtime();
     await endSession();
   },

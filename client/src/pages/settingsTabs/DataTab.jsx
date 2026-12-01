@@ -286,6 +286,9 @@ function RetentionSection({ legalHold }) {
 /** Settings → Your data: download, activity, retention, and deactivate / delete account. */
 export default function DataTab({ user }) {
     const { logout } = useAuth();
+    // Erasing needs the password (accounts without one: a recent sign-in, checked by the server).
+    const needsPassword = user?.hasPassword !== false;
+    const [deletePassword, setDeletePassword] = useState('');
     const [hold, setHold] = useState(null); // { legalHold, reason }
     const [dialog, setDialog] = useState(null); // 'deactivate' | 'delete'
     const [busy, setBusy] = useState(false);
@@ -334,11 +337,14 @@ export default function DataTab({ user }) {
         setBusy(true);
         setDialogError(null);
         try {
-            await api.delete('/api/compliance/delete-user');
+            await api.delete('/api/compliance/delete-user', { data: needsPassword ? { password: deletePassword } : {} });
             await signOutAndGo('/login?deleted=true');
         } catch (err) {
             const msg = errorMessage(err, 'Could not delete your account');
-            if (err?.response?.status === 403) {
+            const code = err?.response?.data?.code;
+            if (['PASSWORD_REQUIRED', 'WRONG_PASSWORD', 'REAUTH_REQUIRED'].includes(code)) {
+                setDialogError(msg);
+            } else if (err?.response?.status === 403) {
                 setDeleteBlocked(err.response.data?.reason ? `${msg} ${err.response.data.reason}` : msg);
                 setDialog(null);
             } else {
@@ -417,6 +423,12 @@ export default function DataTab({ user }) {
                     <li>What Oruinwan AI remembers about you is deleted.</li>
                 </ul>
                 <p style={{ margin: '8px 0 0' }}>Want a copy first? Use Download your data before you continue.</p>
+                {needsPassword && (
+                    <Field label="Your password" htmlFor="delete-password" style={{ marginTop: 12 }}>
+                        <Input id="delete-password" type="password" autoComplete="current-password" value={deletePassword}
+                            onChange={(e) => setDeletePassword(e.target.value)} />
+                    </Field>
+                )}
                 {dialogError && <div className="stg-error-text" role="alert" style={{ marginTop: 10 }}>{dialogError}</div>}
             </ConfirmDialog>
         </>
