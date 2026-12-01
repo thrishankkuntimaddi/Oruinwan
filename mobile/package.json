@@ -42,7 +42,7 @@
     "@firebase/remote-config": "^0.9.3",
     "@mediapipe/tasks-vision": "1.2.2",
     "barcode-detector": "3.2.2",
-    "fflate": "0.8.2",
+    "fflate": "0.8.3",
     "highlight.js": "^11.11.1",
     "lib0": "^0.2.119",
     "lucide-react": "^1.55.0",
@@ -55,7 +55,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.5.3",
+    "@capacitor/cli": "^8.6.3",
     "@eslint/js": "^9.39.5",
     "@tailwindcss/vite": "^4.3.3",
     "@testing-library/react": "^16.3.3",
@@ -66,7 +66,7 @@
     "globals": "^17.13.0",
     "jsdom": "^30.1.2",
     "tailwindcss": "^4.3.3",
-    "vite": "^8.3.4",
-    "vitest": "^5.0.3"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }
