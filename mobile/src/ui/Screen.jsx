@@ -61,7 +61,7 @@ export function Header({ title, subtitle, back = true, actions, leading, large =
 export function Body({ children, className, tab, onRefresh, padBottom = true, fluid = false, ...rest }) {
   const ref = useRef(null);
   // In a tablet's detail pane, keep lines readable: content is centred at a comfortable width.
-  const { split } = usePane();
+  const { split, list } = usePane();
   const contained = split && !fluid;
   const [pull, setPull] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -106,7 +106,7 @@ export function Body({ children, className, tab, onRefresh, padBottom = true, fl
   return (
     <div
       ref={ref}
-      className={cx('relative min-h-0 flex-1 overflow-y-auto overscroll-contain', padBottom && 'pb-28 lg:pb-10', className)}
+      className={cx('relative min-h-0 flex-1 overflow-y-auto overscroll-contain', padBottom && (list ? 'pb-28' : 'pb-28 lg:pb-10'), className)}
       {...touch}
       {...rest}
     >

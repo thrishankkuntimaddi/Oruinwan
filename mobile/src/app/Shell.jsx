@@ -7,11 +7,11 @@
 //    beside it. AI stays a single centred column.
 //  - AI isn't on the tab bar: on phones and split windows it covers the tab bar, like a pushed
 //    screen, and its back button returns to the tab it was opened from.
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Bell, FileText, House, MessagesSquare, SquareCheckBig } from 'lucide-react';
 import { TABS, markPane, useNav } from './nav.js';
 import { TAB_ROOTS, ROUTES } from './routes.js';
-import { PaneContext, SPLIT_TABS, useListWidth, useSplit, useWide } from './layout.js';
+import { PaneContext, SPLIT_TABS, setListWidth, useLayout, useListWidth, useSplit, useWide } from './layout.js';
 import { TabBar } from './TabBar.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { ErrorBoundary } from './ErrorBoundary.jsx';
@@ -132,7 +132,7 @@ const paneEvents = (tab, pane) => {
 };
 
 const PLACEHOLDER = {
-  home: { icon: House, title: 'Nothing open', body: 'Open a notification, task, note or anything from the sidebar and it shows here.' },
+  home: { icon: House, title: 'Nothing open', body: 'Open a notification, task, note or anything else and it shows here.' },
   chats: { icon: MessagesSquare, title: 'Pick a conversation', body: 'Channels and direct messages open here, next to your list.' },
   tasks: { icon: SquareCheckBig, title: 'Pick a task', body: 'Details, subtasks and comments open here.' },
   notes: { icon: FileText, title: 'Pick a note', body: 'Notes open here, so you can keep your list in view.' },
@@ -174,9 +174,12 @@ function WideTab({ tab, stack }) {
   );
 }
 
+/** Tabs that aren't lists (Files, Huddles…) on a tablet: what they open shows on the right. */
+const PLACEHOLDER_OTHER = { icon: House, title: 'Nothing open', body: 'What you open from the left shows here.' };
+
 /** The open item beside a list: its stack, or a hint while nothing is open. `pane`: a glass pane (tablets). */
 function DetailPane({ tab, stack, pane = false }) {
-  const empty = PLACEHOLDER[tab];
+  const empty = PLACEHOLDER[tab] || PLACEHOLDER_OTHER;
   return (
     <section aria-label="Details" className={cx('relative h-full min-w-0 flex-1', pane && 'lg-pane')} {...paneEvents(tab, 'detail')}>
       {stack.length === 0 && (
@@ -190,14 +193,75 @@ function DetailPane({ tab, stack, pane = false }) {
 }
 
 /**
- * Split layout (tablets, 768-1023 px windows): the list and the open item side by side, each a
- * rounded glass pane inset from the window, ending above the floating dock (the Shell draws the
- * dock, centred under both, so it never covers the open item's composer). Tabs that aren't
- * lists (AI, Files…) use the phone layout.
+ * The bar between the two panes on a tablet: drag it to make the list wider or narrower (the
+ * width is remembered on this device), double-tap it to reset, or use the arrow keys.
+ */
+export function PaneDivider({ width }) {
+  const total = useLayout((st) => st.width);
+  const drag = useRef(null);
+  const [active, setActive] = useState(false);
+  const end = () => {
+    if (!drag.current) return;
+    const { last } = drag.current;
+    drag.current = null;
+    setActive(false);
+    setListWidth(last);
+  };
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize the list"
+      aria-valuenow={width}
+      aria-valuemin={300}
+      aria-valuemax={Math.max(300, Math.min(Math.round(total * 0.6), total - 360))}
+      tabIndex={0}
+      data-testid="pane-divider"
+      onPointerDown={(e) => {
+        drag.current = { x: e.clientX, base: width, last: width };
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        setActive(true);
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d) return;
+        d.last = d.base + (e.clientX - d.x);
+        setListWidth(d.last, { save: false });
+      }}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onDoubleClick={() => setListWidth(null)}
+      onKeyDown={(e) => {
+        const by = e.key === 'ArrowLeft' ? -24 : e.key === 'ArrowRight' ? 24 : 0;
+        if (by) {
+          e.preventDefault();
+          setListWidth(width + by);
+        }
+      }}
+      className="group relative z-10 flex w-2.5 shrink-0 cursor-col-resize touch-none select-none items-center justify-center outline-none"
+    >
+      {/* A wider invisible grip than the line, so a finger finds it. */}
+      <span aria-hidden className="absolute inset-y-0 -inset-x-2" />
+      <span
+        aria-hidden
+        className={cx(
+          'rounded-full transition-all duration-150',
+          active ? 'h-20 w-1.5 bg-accent' : 'h-12 w-1 bg-line group-hover:bg-text-3 group-focus-visible:bg-accent',
+        )}
+      />
+    </div>
+  );
+}
+
+/**
+ * Split layout (tablets, 768-1023 px windows), like WhatsApp on a tablet: the tab's own screen
+ * on the left with the tab bar at its foot, what you open on the right (running to the bottom
+ * edge, so a conversation's composer sits there), and a divider between them that resizes the
+ * left side. AI keeps one column.
  */
 function SplitTab({ tab, stack }) {
   const listWidth = useListWidth();
-  if (!SPLIT_TABS.has(tab)) {
+  if (tab === 'ai') {
     return (
       <div className="relative h-full">
         <Root tab={tab} />
@@ -206,19 +270,28 @@ function SplitTab({ tab, stack }) {
     );
   }
   return (
-    <div className="flex h-full gap-2.5 px-2.5" style={{ paddingTop: 'calc(var(--sat) + 10px)', paddingBottom: `calc(var(--sab) + ${DOCK_SPACE}px)` }}>
+    <div className="flex h-full px-2.5" style={{ paddingTop: 'calc(var(--sat) + 10px)', paddingBottom: 'calc(var(--sab) + 10px)' }}>
       <section aria-label="List" className="lg-pane relative h-full shrink-0" style={{ width: listWidth }} {...paneEvents(tab, 'list')}>
-        <Root tab={tab} />
+        <PaneContext.Provider value={LIST_PANE}>
+          <Root tab={tab} />
+        </PaneContext.Provider>
         <AiFab tab={tab} />
         <QuickAi />
       </section>
+      <PaneDivider width={listWidth} />
       <DetailPane tab={tab} stack={stack} pane />
     </div>
   );
 }
 
-/** Room under the tablet panes for the floating dock (64 px, 10 px above the edge, a gap). */
-const DOCK_SPACE = 84;
+/** The left pane on a tablet: screens leave room at the bottom for the tab bar over it. */
+const LIST_PANE = { split: false, depth: 0, list: true };
+
+/** The tab bar over the left pane on a tablet (one bar for all tabs; hidden for AI). */
+function SplitTabBar() {
+  const width = useListWidth();
+  return <TabBar pane={{ left: 10, width }} />;
+}
 
 const goBack = () => useNav.getState().back();
 
@@ -298,7 +371,7 @@ export function Shell() {
             <SplitTab tab={t} stack={stacks[t]} />
           </div>
         ))}
-        {(SPLIT_TABS.has(tab) || (stack.length === 0 && tab !== 'ai')) && <TabBar />}
+        {tab !== 'ai' && <SplitTabBar />}
         <UnreadBadge />
         <HuddleLayer />
         <OfflinePill />
