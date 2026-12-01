@@ -38,7 +38,7 @@
     "lib0": "^0.2.114",
     "mime-types": "^3.0.2",
     "mongoose": "^8.20.1",
-    "multer": "^2.0.2",
+    "multer": "^2.5.0",
     "nodemailer": "^10.1.7",
     "open-graph-scraper": "^6.11.0",
     "otplib": "^13.4.0",
