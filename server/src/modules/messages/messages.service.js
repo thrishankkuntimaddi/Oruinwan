@@ -1,5 +1,6 @@
 'use strict';
 
+const { clampLimit } = require('../../shared/utils/clampLimit');
 const { emitAboutMessage, messageAudience } = require('../conversations/conversationRooms');
 const Message = require('./message.model.js');
 const DMSession = require('../../../models/DMSession');
@@ -535,7 +536,7 @@ async function fetchMessages(query, options = {}) {
             return { messages: [], hasMore: false, hasMoreNewer: false };
         }
 
-        const halfLimit = Math.floor(parseInt(limit) / 2);
+        const halfLimit = Math.floor(clampLimit(limit, { def: 50, max: 200 }) / 2);
 
         // Fetch older messages (fetch halfLimit + 1)
         const olderQuery = { ...finalQuery, _id: { $lt: anchorMsg._id } };
@@ -579,14 +580,14 @@ async function fetchMessages(query, options = {}) {
     } else if (after) {
         finalQuery._id = { $gt: after };
 
-        const fetchLimit = parseInt(limit) + 1;
+        const fetchLimit = clampLimit(limit, { def: 50, max: 200 }) + 1;
         const messages = await Message.find(finalQuery)
             .sort({ _id: 1 }) // oldest first (chronological order)
             .limit(fetchLimit)
             .populate('parentId')
             .populate('quotedMessageId');
 
-        const hasMoreNewer = messages.length > parseInt(limit);
+        const hasMoreNewer = messages.length > clampLimit(limit, { def: 50, max: 200 });
         if (hasMoreNewer) {
             messages.pop();
         }
@@ -612,7 +613,7 @@ async function fetchMessages(query, options = {}) {
             }
         }
 
-        const fetchLimit = parseInt(limit) + 1;
+        const fetchLimit = clampLimit(limit, { def: 50, max: 200 }) + 1;
 
         const messages = await Message.find(finalQuery)
             .sort({ _id: -1 })
@@ -620,7 +621,7 @@ async function fetchMessages(query, options = {}) {
             .populate('parentId')
             .populate('quotedMessageId');
 
-        const hasMore = messages.length > parseInt(limit);
+        const hasMore = messages.length > clampLimit(limit, { def: 50, max: 200 });
         if (hasMore) {
             messages.pop();
         }

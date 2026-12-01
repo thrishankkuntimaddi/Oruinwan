@@ -1,3 +1,4 @@
+const { clampLimit } = require('../../shared/utils/clampLimit');
 const logger = require('../../../utils/logger');
 const _mongoose = require('mongoose');
 
@@ -52,14 +53,14 @@ exports.getTicketMessages = async (req, res) => {
 
         
         const messages = await SupportMessage.getTicketTimeline(ticketId, {
-            limit: parseInt(limit),
+            limit: clampLimit(limit, { def: 50, max: 200 }),
             before,
             after
         });
 
         return res.json({
             messages,
-            hasMore: messages.length === parseInt(limit)
+            hasMore: messages.length === clampLimit(limit, { def: 50, max: 200 })
         });
     } catch (error) {
         logger.error('GET TICKET MESSAGES ERROR:', error);
@@ -82,7 +83,7 @@ exports.getMessages = async (req, res) => {
         })
             .populate('ticket', 'subject status')
             .sort({ createdAt: 1 })
-            .limit(parseInt(limit)), { sender: SENDER });
+            .limit(clampLimit(limit, { def: 50, max: 200 })), { sender: SENDER });
 
         return res.json({ messages });
     } catch (error) {
@@ -318,7 +319,7 @@ exports.getTickets = async (req, res) => {
         const tickets = await expand(await SupportTicket.find(query)
             .select(caller.isPlatformAdmin ? '' : '-internalNotes')
             .sort({ createdAt: -1 })
-            .limit(parseInt(limit))
+            .limit(clampLimit(limit, { def: 50, max: 200 }))
             .skip(parseInt(skip)), { creatorId: SENDER });
 
         const total = await SupportTicket.countDocuments(query);

@@ -1,3 +1,4 @@
+const { clampLimit } = require('../../shared/utils/clampLimit');
 const logger = require('../../../utils/logger');
 const { replicaRead } = require('../../shared/db');
 const express = require('express');
@@ -307,7 +308,7 @@ router.get('/security-events', requireAuth, requireOwner, async (req, res) => {
 
         const events = await replicaRead(AuditLog.find(query))
             .sort({ createdAt: -1 })
-            .limit(parseInt(limit))
+            .limit(clampLimit(limit, { def: 50, max: 100 }))
             .lean();
         await hydrate(events, { userId: { type: 'user', fields: ['username', 'email'] } });
 
@@ -350,7 +351,7 @@ router.get('/invoices', requireFlag('billing'), requireAuth, requireOwner, async
         const { limit = 10, status = 'all' } = req.query;
 
         const invoices = companyId
-            ? await invoiceRepo.list(companyId, { status: status !== 'all' ? status : undefined, limit: parseInt(limit) || 10 })
+            ? await invoiceRepo.list(companyId, { status: status !== 'all' ? status : undefined, limit: clampLimit(limit, { def: 50, max: 100 }) })
             : [];
 
         res.json({ invoices });

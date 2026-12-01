@@ -1,3 +1,4 @@
+const { clampLimit } = require('../../shared/utils/clampLimit');
 const logger = require('../../../utils/logger');
 const { emitAboutMessage } = require('../conversations/conversationRooms');
 const messagesService = require('./messages.service');
@@ -138,7 +139,7 @@ exports.getDMs = async (req, res) => {
         const result = await messagesService.fetchMessages(
             { dm: dmSession._id },
             {
-                limit: parseInt(limit) || 50,
+                limit: clampLimit(limit, { def: 50, max: 200 }),
                 before,
                 after,
                 around,
@@ -238,7 +239,7 @@ exports.getChannelMessages = async (req, res) => {
         const result = await messagesService.fetchMessages(
             { channel: channelId },
             {
-                limit: parseInt(limit) || 50,
+                limit: clampLimit(limit, { def: 50, max: 200 }),
                 before,
                 after,
                 around,

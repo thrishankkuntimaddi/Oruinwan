@@ -1,3 +1,4 @@
+const { clampLimit } = require('../../shared/utils/clampLimit');
 const logger = require('../../../utils/logger');
 const Update = require("../../../models/Update");
 const identity = require("../../identity");
@@ -44,7 +45,7 @@ exports.getUpdates = async (req, res) => {
 
         const updates = await withRefs(Update.find(query)
             .sort({ isPinned: -1, createdAt: -1 })
-            .limit(parseInt(limit))
+            .limit(clampLimit(limit, { def: 50, max: 100 }))
             .lean(), UPDATE_REFS_NO_WS);
 
         return res.json({ updates });
@@ -319,7 +320,7 @@ exports.getCompanyUpdates = async (req, res) => {
 
         const updates = await withRefs(Update.find(query)
             .sort({ isPinned: -1, createdAt: -1 })
-            .limit(parseInt(limit))
+            .limit(clampLimit(limit, { def: 50, max: 100 }))
             .lean());
 
         return res.json({ updates });

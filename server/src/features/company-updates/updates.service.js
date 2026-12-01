@@ -1,3 +1,4 @@
+const { clampLimit } = require('../../shared/utils/clampLimit');
 const Update = require('../../../models/Update');
 const org = require('../../identity/queries/org');
 const { hydrate } = require('../../identity/hydrate');
@@ -58,19 +59,19 @@ async function getUpdates(companyId, { type, priority, search, limit = 50, page 
         filter.$or = [{ message: rx }, { title: rx }];
     }
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const skip = (parseInt(page) - 1) * clampLimit(limit, { def: 50, max: 100 });
 
     const [updates, total] = await Promise.all([
         Update.find(filter)
             .sort({ isPinned: -1, createdAt: -1 })
             .skip(skip)
-            .limit(parseInt(limit))
+            .limit(clampLimit(limit, { def: 50, max: 100 }))
             .lean()
             .then((rows) => hydrate(rows, { postedBy: POSTER, mentions: MENTION })),
         Update.countDocuments(filter),
     ]);
 
-    return { updates, total, page: parseInt(page), limit: parseInt(limit) };
+    return { updates, total, page: parseInt(page), limit: clampLimit(limit, { def: 50, max: 100 }) };
 }
 
 async function deleteUpdate({ updateId, companyId, requesterId, requesterRole, io }) {
