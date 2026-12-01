@@ -2,10 +2,11 @@ const express = require("express");
 const router = express.Router();
 const requireAuth = require("../../shared/middleware/auth");
 const userController = require("./user.controller");
+const checkLimit = require("../../shared/middleware/availabilityCheckLimit");
 
-router.post("/check-username", userController.checkUsername);
-router.post("/check-email", userController.checkEmail);
-router.post("/check-phone", userController.checkPhone);
+router.post("/check-username", checkLimit, userController.checkUsername);
+router.post("/check-email", checkLimit, userController.checkEmail);
+router.post("/check-phone", checkLimit, userController.checkPhone);
 
 router.post("/block", requireAuth, userController.blockUser);
 router.post("/unblock", requireAuth, userController.unblockUser);

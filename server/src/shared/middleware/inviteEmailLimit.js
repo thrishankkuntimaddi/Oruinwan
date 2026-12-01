@@ -7,4 +7,6 @@
  */
 const { userRateLimit } = require('./userRateLimit');
 
-module.exports = userRateLimit({ windowMs: 60 * 60 * 1000, max: 60, message: 'Too many invitations sent. Try again in a little while.' });
+// Strict in production, generous elsewhere (local use and the browser tests), as authRateLimits.
+const prod = process.env.NODE_ENV === 'production';
+module.exports = userRateLimit({ windowMs: 60 * 60 * 1000, max: prod ? 60 : 1000, message: 'Too many invitations sent. Try again in a little while.' });

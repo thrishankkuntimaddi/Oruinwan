@@ -1,4 +1,5 @@
 const express = require("express");
+const checkLimit = require("../../shared/middleware/availabilityCheckLimit");
 const router = express.Router();
 const companyController = require("./company.controller");
 const otpController = require("../../shared/controllers/otp.controller");
@@ -9,13 +10,13 @@ const requireCompanyMember = require("../../shared/middleware/requireCompanyMemb
 const { requireCompanyRole } = require("../../shared/utils/companyRole");
 const requireOwnCompany = require("../../shared/middleware/requireOwnCompany");
 
-router.post("/check-name", companyController.checkCompanyName);
+router.post("/check-name", checkLimit, companyController.checkCompanyName);
 
-router.post("/check-domain", companyController.checkCompanyDomain);
+router.post("/check-domain", checkLimit, companyController.checkCompanyDomain);
 
-router.post("/check-email", companyController.checkEmail);
+router.post("/check-email", checkLimit, companyController.checkEmail);
 
-router.post("/check-phone", companyController.checkPhone);
+router.post("/check-phone", checkLimit, companyController.checkPhone);
 
 router.post("/otp/send", otpSendLimiter, otpController.sendOtp);
 
