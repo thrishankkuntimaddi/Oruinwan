@@ -42,9 +42,18 @@ describe('SAML configuration', () => {
         expect(await screen.findByTitle('https://api/x/acs')).toBeTruthy();
         expect(screen.getByText('Not set up')).toBeTruthy();
 
-        fireEvent.change(screen.getByLabelText(/IdP sign-in URL/), { target: { value: 'https://idp/sso' } });
-        fireEvent.change(screen.getByLabelText(/IdP entity ID/), { target: { value: 'idp' } });
-        fireEvent.change(screen.getByLabelText(/IdP signing certificate/), { target: { value: '-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----' } });
+        // The form copies the loaded settings into its fields in an effect; on a slow machine that
+        // can run after typing starts and clear what was typed. Fill until the values stick.
+        const PEM = '-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----';
+        await waitFor(() => {
+            const url = screen.getByLabelText(/IdP sign-in URL/);
+            const id = screen.getByLabelText(/IdP entity ID/);
+            const cert = screen.getByLabelText(/IdP signing certificate/);
+            if (url.value !== 'https://idp/sso') fireEvent.change(url, { target: { value: 'https://idp/sso' } });
+            if (id.value !== 'idp') fireEvent.change(id, { target: { value: 'idp' } });
+            if (cert.value !== PEM) fireEvent.change(cert, { target: { value: PEM } });
+            expect([url.value, id.value, cert.value]).toEqual(['https://idp/sso', 'idp', PEM]);
+        }, { timeout: 8000 });
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
         // Generous timeouts: CI machines can be slow to run the save.
         await waitFor(() => expect(api.put).toHaveBeenCalledWith('/api/auth/sso/saml/config', expect.objectContaining({ entryPoint: 'https://idp/sso', issuer: 'idp', cert: expect.stringContaining('BEGIN') })), { timeout: 8000 });
