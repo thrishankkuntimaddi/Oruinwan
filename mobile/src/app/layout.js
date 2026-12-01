@@ -11,6 +11,7 @@
 import { createContext, useContext } from 'react';
 import { create } from 'zustand';
 import { isDesktop, isTablet } from '../native/index.js';
+import { prefs } from '../native/storage.js';
 
 export const SPLIT_MIN_WIDTH = 768;
 export const WIDE_MIN_WIDTH = 1024;
@@ -56,7 +57,31 @@ function stateFor({ w, h }) {
   return { kind, wide: kind === 'wide', split: kind !== 'phone', width: w, height: h };
 }
 
-export const useLayout = create(() => stateFor(size()));
+/**
+ * The list column on split windows can be dragged wider or narrower (like WhatsApp on a tablet).
+ * It never gets narrower than a phone list, and always leaves the open item at least 360 px.
+ */
+export const LIST_MIN = 300;
+export function clampListWidth(px, width) {
+  const max = Math.max(LIST_MIN, Math.min(Math.round(width * 0.6), width - 360));
+  return Math.round(Math.min(max, Math.max(LIST_MIN, px)));
+}
+
+const LIST_PREF = 'split.listWidth';
+const savedListWidth = () => {
+  const v = Number(prefs.get(LIST_PREF));
+  return Number.isFinite(v) && v > 0 ? v : null;
+};
+
+export const useLayout = create(() => ({ ...stateFor(size()), listPref: savedListWidth() }));
+
+/** Sets the dragged list width (null: back to the default). `save`: remember it on this device. */
+export function setListWidth(px, { save = true } = {}) {
+  const { width } = useLayout.getState();
+  const next = px == null ? null : clampListWidth(px, width);
+  useLayout.setState({ listPref: next });
+  if (save) prefs.set(LIST_PREF, next);
+}
 
 /** Recomputes the layout (also called by tests). */
 export function syncLayout(next = size()) {
@@ -84,12 +109,19 @@ export const useWide = () => useLayout((s) => s.wide);
 /** List tabs show the list next to the open item (split and wide). */
 export const useSplit = () => useLayout((s) => s.split);
 /** Pixel width of the list column for the current window. */
-export const useListWidth = () => useLayout((s) => listColumnWidth(s.width, s.kind));
+export const useListWidth = () =>
+  useLayout((s) => (s.kind === 'split' && s.listPref ? clampListWidth(s.listPref, s.width) : listColumnWidth(s.width, s.kind)));
 
 /** Tabs whose root is a list: on split and wide windows the list stays visible next to the open item. */
 export const SPLIT_TABS = new Set(['home', 'chats', 'tasks', 'notes', 'activity']);
 
-export const isSplit = (tab) => useLayout.getState().split && SPLIT_TABS.has(tab);
+/**
+ * Whether `tab` shows two panes. On split windows (tablets) every tab but AI does, like WhatsApp:
+ * the tab's own screen on the left, what you open from it on the right. Wide windows (sidebar)
+ * split only the list tabs.
+ */
+export const splitsTab = (kind, tab) => (kind === 'split' ? tab !== 'ai' : kind === 'wide' && SPLIT_TABS.has(tab));
+export const isSplit = (tab) => splitsTab(useLayout.getState().kind, tab);
 
 /** A mouse or trackpad is the main pointer (always on the desktop app): Enter sends, right-click opens menus. */
 export const finePointer = () =>
@@ -103,5 +135,5 @@ export const hardwareKeyboard = () =>
  * Where a pushed screen is shown. `split` is true in the detail pane of a split tab, and
  * `depth` is its position in that tab's stack (0 = the item opened from the list).
  */
-export const PaneContext = createContext({ split: false, depth: 0 });
+export const PaneContext = createContext({ split: false, depth: 0, list: false });
 export const usePane = () => useContext(PaneContext);

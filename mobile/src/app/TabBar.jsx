@@ -124,7 +124,7 @@ function EditBarSheet({ open, onClose }) {
   );
 }
 
-export function TabBar() {
+export function TabBar({ pane = null } = {}) {
   const tab = useNav((s) => s.tab);
   const setTab = useNav((s) => s.setTab);
   const notesOn = useFlag('notes');
@@ -208,8 +208,9 @@ export function TabBar() {
       <nav
         aria-label="Main"
         data-testid={tablet ? 'tabbar-tablet' : undefined}
-        className={cx('glass-bar absolute z-20 rounded-[32px]', tablet ? 'left-1/2 w-[min(600px,calc(100%-32px))] -translate-x-1/2' : 'inset-x-3 mx-auto max-w-[600px]')}
-        style={{ bottom: 'calc(var(--sab) + 10px)' }}
+        className={cx('glass-bar absolute z-20 rounded-[32px]', pane ? '' : tablet ? 'left-1/2 w-[min(600px,calc(100%-32px))] -translate-x-1/2' : 'inset-x-3 mx-auto max-w-[600px]')}
+        // On a tablet the bar sits at the foot of the left pane (pane: its left edge and width).
+        style={pane ? { left: pane.left + 8, width: Math.max(0, pane.width - 16), bottom: 'calc(var(--sab) + 18px)' } : { bottom: 'calc(var(--sab) + 10px)' }}
       >
         {!tablet && (
           <div
