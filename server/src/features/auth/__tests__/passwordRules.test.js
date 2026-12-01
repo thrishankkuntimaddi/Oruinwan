@@ -10,6 +10,7 @@ jest.mock('../../../identity/queries/auth', () => ({
   emailTaken: jest.fn(async () => false), companyByAllowedEmail: jest.fn(), companyForAutoJoin: jest.fn(), invites: {},
 }));
 jest.mock('../../../identity', () => ({ users: { findByUsername: jest.fn(async () => null), findByPhone: jest.fn(async () => null) }, companies: {} }));
+jest.mock('../../../shared/postgres', () => ({ query: jest.fn(async () => ({ rows: [] })) }));
 jest.mock('../../../../utils/mongooseRetry', () => ({ saveWithRetry: jest.fn(async () => {}) }));
 jest.mock('../../../../utils/sendEmail', () => jest.fn());
 jest.mock('../../../../models/AuditLog', () => ({ create: jest.fn().mockResolvedValue({}) }));
@@ -52,5 +53,14 @@ describe('password reset', () => {
     const res = await call(resetPassword, { token: 't', email: 'a@example.com', password: 'Str0ng-Pass!' });
     expect(res.statusCode).toBe(200);
     expect(mockResetUser.passwordHash).not.toBe('old-hash');
+  });
+
+  test('ends every other session: refresh tokens and device sessions', async () => {
+    const { query } = require('../../../shared/postgres');
+    mockResetUser._id = 'u1';
+    mockResetUser.refreshTokens = [{ tokenHash: 'stolen' }];
+    await call(resetPassword, { token: 't', email: 'a@example.com', password: 'Str0ng-Pass!' });
+    expect(mockResetUser.refreshTokens).toEqual([]);
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('UPDATE user_device_sessions SET revoked = true'), ['u1']);
   });
 });

@@ -965,6 +965,11 @@ exports.resetPassword = async (req, res) => {
     user.refreshTokens = [];
 
     await saveWithRetry(user);
+    // Like "sign out everywhere": a session someone else holds ends with the old password.
+    try {
+      await require('../../shared/postgres').query(
+        'UPDATE user_device_sessions SET revoked = true, revoked_at = now() WHERE user_id = $1 AND revoked = false', [String(user._id)]);
+    } catch (_e) { /* device table unavailable */ }
 
     return res.json({ message: "Password reset successful" });
 
