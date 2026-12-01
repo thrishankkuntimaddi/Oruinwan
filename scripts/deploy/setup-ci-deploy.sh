@@ -25,10 +25,15 @@ REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 OIDC_HOST=token.actions.githubusercontent.com
 OIDC_ARN="arn:aws:iam::$ACCOUNT:oidc-provider/$OIDC_HOST"
+# The repository's OIDC subject: "repo:owner/name" by default, but repositories using GitHub's
+# immutable subjects present "repo:owner@<id>/name@<id>". Trust exactly the form this repository
+# uses (and the classic one), or AWS refuses with "Not authorized to perform AssumeRoleWithWebIdentity".
+SUB_PREFIX=$(gh api "repos/$REPO/actions/oidc/customization/sub" --jq '.sub_claim_prefix // empty' 2>/dev/null || true)
+SUB_PREFIX=${SUB_PREFIX:-repo:$REPO}
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-echo "== AWS account $ACCOUNT, repo $REPO"
+echo "== AWS account $ACCOUNT, repo $REPO (OIDC subject $SUB_PREFIX)"
 
 if ! aws iam get-open-id-connect-provider --open-id-connect-provider-arn "$OIDC_ARN" >/dev/null 2>&1; then
   echo "== Creating the GitHub OIDC provider"
@@ -46,7 +51,7 @@ cat > "$TMP/trust.json" <<JSON
     "Condition": {
       "StringEquals": {
         "$OIDC_HOST:aud": "sts.amazonaws.com",
-        "$OIDC_HOST:sub": "repo:$REPO:environment:production"
+        "$OIDC_HOST:sub": ["$SUB_PREFIX:environment:production", "repo:$REPO:environment:production"]
       }
     }
   }]
