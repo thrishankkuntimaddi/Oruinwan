@@ -952,25 +952,23 @@ function ChatWindowV2({ chat, onClose, onDeleteChat, workspaceId, onChatUpdate }
     }, [conversationType, conversationId, rawSocket]);
 
     
+    // Seed reply counts when messages are added (a load or a new message). Counts on existing
+    // messages are kept by the thread socket events, so this must not re-run on every change.
+    const eventCount = conversation.events?.length || 0;
     useEffect(() => {
-        if (!conversation.events || conversation.loading) return;
+        const events = conversationRef.current?.events;
+        if (!events || conversation.loading) return;
 
         const newCounts = {};
-        conversation.events.forEach(event => {
-            
+        events.forEach(event => {
             const count = event.replyCount ?? event.payload?.replyCount ?? 0;
-            if (count > 0) {
-                newCounts[event.id] = count;
-            }
+            if (count > 0) newCounts[event.id] = count;
         });
 
-        
-        // Recount when any event's reply count changes, not only when events are added;
-        // leave the state alone when nothing changed so this never re-renders for nothing.
         if (Object.keys(newCounts).length > 0) {
-            setThreadCounts(prev => (Object.entries(newCounts).every(([id, n]) => prev[id] === n) ? prev : { ...prev, ...newCounts }));
+            setThreadCounts(prev => ({ ...prev, ...newCounts }));
         }
-    }, [conversation.events, conversation.loading]);
+    }, [eventCount, conversation.loading]);
 
     
     useEffect(() => {
