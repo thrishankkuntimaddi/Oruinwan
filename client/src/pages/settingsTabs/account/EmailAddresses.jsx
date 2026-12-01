@@ -6,6 +6,8 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { Badge, Button, ConfirmDialog, Field, Input, Notice, Section, errorMessage } from '../settingsUi';
 import './account.css';
 
+const REAUTH_CODES = ['PASSWORD_REQUIRED', 'WRONG_PASSWORD', 'REAUTH_REQUIRED'];
+
 const MAX_EMAILS = 5;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -96,6 +98,9 @@ export default function EmailAddresses() {
     const [adding, setAdding] = useState(false);
     const [newEmail, setNewEmail] = useState('');
     const [addError, setAddError] = useState('');
+    // Adding an address needs the password (accounts without one: a recent sign-in).
+    const needsPassword = user?.hasPassword !== false;
+    const [addPassword, setAddPassword] = useState('');
     const [addBusy, setAddBusy] = useState(false);
     const [verifyingId, setVerifyingId] = useState(null);
     const [busyId, setBusyId] = useState(null);
@@ -114,6 +119,7 @@ export default function EmailAddresses() {
     };
 
     const handleForbidden = (err) => {
+        if (REAUTH_CODES.includes(err?.response?.data?.code)) return false;
         if (err?.response?.status === 403) {
             setLocked(errorMessage(err, 'Your email addresses are managed by your organisation.'));
             setAdding(false);
@@ -129,10 +135,11 @@ export default function EmailAddresses() {
         setAddBusy(true);
         setAddError('');
         try {
-            const { data } = await api.post('/api/auth/me/emails', { email });
+            const { data } = await api.post('/api/auth/me/emails', needsPassword ? { email, password: addPassword } : { email });
             apply(data?.emails);
             const added = (data?.emails || []).find((e) => e.email === email);
             setNewEmail('');
+            setAddPassword('');
             setAdding(false);
             if (added) setVerifyingId(idOf(added));
             showToast(`We sent a code to ${email}`, 'info');
@@ -240,7 +247,11 @@ export default function EmailAddresses() {
                                 invalid={!!addError}
                                 autoFocus
                             />
-                            <Button variant="primary" onClick={add} loading={addBusy} disabled={!newEmail.trim()}>Send code</Button>
+                            {needsPassword && (
+                                <Input type="password" aria-label="Your password" placeholder="Your password" autoComplete="current-password"
+                                    value={addPassword} onChange={(e) => { setAddPassword(e.target.value); setAddError(''); }} />
+                            )}
+                            <Button variant="primary" onClick={add} loading={addBusy} disabled={!newEmail.trim() || (needsPassword && !addPassword)}>Send code</Button>
                             <Button variant="ghost" onClick={() => { setAdding(false); setNewEmail(''); setAddError(''); }} disabled={addBusy}>Cancel</Button>
                         </div>
                     </Field>

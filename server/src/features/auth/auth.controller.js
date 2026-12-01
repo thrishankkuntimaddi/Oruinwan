@@ -2010,6 +2010,15 @@ exports.addEmail = async (req, res) => {
     const { email } = req.body;
     const userId = req.user.sub;
 
+    // A verified address can reset the password, so adding one needs the password (or a
+    // recent sign-in): otherwise a stolen session could add an address and take the account.
+    try {
+      await require('./reauth').confirmIdentity(req);
+    } catch (err) {
+      if (err.status) return res.status(err.status).json({ message: err.message, ...(err.code ? { code: err.code } : {}) });
+      throw err;
+    }
+
     if (!email) {
       return res.status(400).json({ message: "Email is required" });
     }
