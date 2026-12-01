@@ -99,7 +99,8 @@ export default defineConfig(({ mode }) => {
   // A server-hosted build made without VITE_BACKEND_URL (the Docker image) talks to the server
   // it was loaded from, so one build works on any domain.
   const env = loadEnv(mode, __dirname, 'VITE_');
-  const sameOrigin = !app && !site && !env.VITE_BACKEND_URL
+  // Not under Vitest: its workers evaluate these defines before the DOM exists (no location).
+  const sameOrigin = !app && !site && !process.env.VITEST && !env.VITE_BACKEND_URL
     ? {
         'import.meta.env.VITE_BACKEND_URL': 'globalThis.location.origin',
         ...(env.VITE_API_URL ? {} : { 'import.meta.env.VITE_API_URL': '"/api"' }),
