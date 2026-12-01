@@ -1044,6 +1044,11 @@ export function AdminWorkspaceScreen({ transfer = false }) {
   const [dialog, setDialog] = useState(transfer ? 'transfer' : null); // 'transfer' | 'archive' | 'delete' | 'leave'
   const [newOwner, setNewOwner] = useState(null);
   const [typed, setTyped] = useState('');
+  // Deleting or giving away the workspace needs the owner's password (none: a recent sign-in).
+  const [password, setPassword] = useState('');
+  const { data: security } = useQuery('security', () => api().securityStatus());
+  const needsPassword = security?.hasPassword !== false;
+  const pw = needsPassword ? password : undefined;
   const [busy, setBusy] = useState(false);
   const members = useQuery(ok && isOwner && `directory:${workspace.id}`, () => api().memberDirectory(workspace.id));
   if (!ok) return <NotAdmin title="General" />;
@@ -1071,13 +1076,13 @@ export function AdminWorkspaceScreen({ transfer = false }) {
     setBusy(true);
     try {
       if (what === 'transfer') {
-        await api().transferOwnership(workspace.id, newOwner.id);
+        await api().transferOwnership(workspace.id, newOwner.id, pw);
         toast(`${newOwner.name} now owns ${workspace.name}. You are an admin.`, 'success');
       } else if (what === 'archive') {
         await api().archiveWorkspace(workspace.id);
         toast(`${workspace.name} is archived. You can restore it from the workspace list on the web.`, 'success');
       } else if (what === 'delete') {
-        await api().deleteWorkspace(workspace.id);
+        await api().deleteWorkspace(workspace.id, pw);
         toast(`${workspace.name} was deleted`, 'success');
       } else if (what === 'leave') {
         await api().leaveWorkspace(workspace.id);
@@ -1085,6 +1090,7 @@ export function AdminWorkspaceScreen({ transfer = false }) {
       }
       setDialog(null);
       setNewOwner(null);
+      setPassword('');
       await reload();
       if (what !== 'transfer') nav.pop();
     } catch (err) {
@@ -1153,7 +1159,9 @@ export function AdminWorkspaceScreen({ transfer = false }) {
         danger
         busy={busy}
         onConfirm={act}
-      />
+      >
+        {needsPassword && <Field className="mt-3" type="password" label="Your password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />}
+      </Dialog>
       <Dialog open={dialog === 'archive'} onClose={() => setDialog(null)} title={`Archive ${workspace.name}?`} body="Members lose access until you restore it. Messages, files and tasks are kept." confirmLabel="Archive" danger busy={busy} onConfirm={act} />
       <Dialog open={dialog === 'leave'} onClose={() => setDialog(null)} title={`Leave ${workspace.name}?`} body="You'll need a new invite to come back." confirmLabel="Leave" danger busy={busy} onConfirm={act} />
       <Dialog
@@ -1167,6 +1175,7 @@ export function AdminWorkspaceScreen({ transfer = false }) {
         onConfirm={typed.trim() === workspace.name ? act : () => toast('Type the workspace name exactly', 'warning')}
       >
         <Field className="mt-3" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={workspace.name} aria-label="Workspace name" />
+        {needsPassword && <Field className="mt-3" type="password" label="Your password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />}
       </Dialog>
     </Screen>
   );

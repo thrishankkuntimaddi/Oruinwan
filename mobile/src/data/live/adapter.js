@@ -680,7 +680,7 @@ export const liveAdapter = {
   async deleteAccount(password) {
     await settleRefresh();
     // The server asks for the password (or a recent sign-in without one) before erasing.
-    await api.del('/users/me', password ? { password } : undefined);
+    await (password ? api.del('/users/me', { password }) : api.del('/users/me'));
     disconnectRealtime();
     await endSession();
   },

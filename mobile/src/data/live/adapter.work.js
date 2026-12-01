@@ -1098,14 +1098,15 @@ export const workAdapter = {
     await api.post(`/workspaces/${ws}/remove-member`, { userId });
   },
   /** Owner only: the new owner must be an active member; you stay on as an admin. */
-  async transferOwnership(ws, userId) {
-    return api.post(`/workspaces/${ws}/transfer-ownership`, { userId });
+  async transferOwnership(ws, userId, password) {
+    // The server asks for the owner's password (or a recent sign-in without one).
+    return api.post(`/workspaces/${ws}/transfer-ownership`, password ? { userId, password } : { userId });
   },
   async archiveWorkspace(ws) {
     await api.post(`/workspaces/${ws}/archive`);
   },
-  async deleteWorkspace(ws) {
-    await api.del(`/workspaces/${ws}`);
+  async deleteWorkspace(ws, password) {
+    await (password ? api.del(`/workspaces/${ws}`, { password }) : api.del(`/workspaces/${ws}`));
   },
   async leaveWorkspace(ws) {
     await api.post(`/workspaces/${ws}/leave`);
