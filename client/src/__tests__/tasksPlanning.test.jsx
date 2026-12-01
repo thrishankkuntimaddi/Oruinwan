@@ -39,6 +39,9 @@ describe('planning helpers', () => {
         expect(milestoneProgress({ _id: 'm1' }, tasks)).toMatchObject({ total: 2, done: 1, pct: 50 });
         expect(milestoneProgress({ _id: 'm3', taskCounts: { total: 4, done: 3 } }, tasks)).toMatchObject({ total: 4, done: 3, pct: 75 });
         expect(milestoneProgress({ _id: 'm4' }, tasks)).toMatchObject({ total: 0, pct: 0 });
+        // Partial list: one of four linked tasks is loaded, so the server's counts win.
+        expect(milestoneProgress({ _id: 'm1', taskCounts: { total: 4, done: 3 } }, tasks, true)).toMatchObject({ total: 4, done: 3, pct: 75 });
+        expect(milestoneProgress({ _id: 'm1', taskCounts: { total: 4, done: 3 } }, tasks, false)).toMatchObject({ total: 2, done: 1 });
     });
 
     it('turns templates and forms into request bodies', () => {

@@ -238,6 +238,12 @@ async function getTasks(userId, filters = {}) {
         query.assignedTo = new mongoose.Types.ObjectId(assignedTo);
     }
     if (typeof type === 'string' && type) query.type = type;
+    for (const field of ['sprintId', 'milestoneId']) {
+        const id = filters[field];
+        if (id === undefined || id === '') continue;
+        if (typeof id !== 'string' || !isObjectId(id)) throw httpError(400, `Invalid ${field}`);
+        query[field] = new mongoose.Types.ObjectId(id);
+    }
     // q: a ticket key ("ENG-42"), a label, or words from the title/description.
     if (typeof q === 'string' && q.trim()) {
         const { safeRegex } = require('../../shared/utils/escapeRegex');

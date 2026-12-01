@@ -144,12 +144,14 @@ export const TasksProvider = ({ children }) => {
      * Search every task, not only the loaded pages: matches from the server ({ q, type })
      * join the list. Does nothing when everything is loaded already (local filtering covers it).
      */
-    const searchAllTasks = useCallback(async ({ q, type } = {}) => {
+    const searchAllTasks = useCallback(async ({ q, type, sprintId, milestoneId } = {}) => {
         const wsId = latestWorkspace.current;
         if (!wsId || !pagingRef.current.hasMore) return 0;
         const filters = {};
         if (q && q.trim()) filters.q = q.trim();
         if (type && type !== 'all') filters.type = type;
+        if (sprintId) filters.sprintId = String(sprintId);
+        if (milestoneId) filters.milestoneId = String(milestoneId);
         if (!Object.keys(filters).length) return 0;
         try {
             const page = await fetchTaskPage(wsId, { ...filters, limit: MAX_REQUEST });

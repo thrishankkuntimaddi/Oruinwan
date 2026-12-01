@@ -47,6 +47,8 @@ async function getTasks(req, res) {
             q: req.query.q,
             includeDeleted: req.query.includeDeleted,
             includeSubtasks: req.query.includeSubtasks,
+            sprintId: req.query.sprintId,
+            milestoneId: req.query.milestoneId,
             limit: req.query.limit,
             cursor: req.query.cursor,
         };

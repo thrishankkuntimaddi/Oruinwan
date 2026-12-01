@@ -27,9 +27,14 @@ export const mapTemplate = (t) => (t ? {
  * Progress of a milestone: counted from the tasks the viewer has loaded
  * (tasks carry `milestoneId`); falls back to the server's `taskCounts`.
  */
-export function milestoneProgress(milestone, tasks = []) {
+export function milestoneProgress(milestone, tasks = [], partial = false) {
     const id = idOf(milestone);
     const linked = tasks.filter((t) => !t.deleted && !t.isSubtask && t.status !== 'cancelled' && idOf(t.milestoneId) === id);
+    // While only some of the workspace's tasks are loaded, the server's counts are the true ones.
+    const server = milestone?.taskCounts;
+    if (partial && server && server.total > linked.length) {
+        return { total: server.total, done: server.done || 0, pct: Math.round(((server.done || 0) / server.total) * 100), tasks: linked };
+    }
     if (linked.length) {
         const done = linked.filter((t) => t.status === 'done').length;
         return { total: linked.length, done, pct: Math.round((done / linked.length) * 100), tasks: linked };

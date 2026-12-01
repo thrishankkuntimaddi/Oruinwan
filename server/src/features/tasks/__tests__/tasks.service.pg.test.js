@@ -263,6 +263,13 @@ describe('task list pages (pg)', () => {
         expect(second).toMatchObject({ hasMore: false, nextCursor: null });
     });
 
+    test('narrows the list to one sprint and refuses a bad id', async () => {
+        repo.findMany.mockResolvedValueOnce([]);
+        await service.getTasks(ALICE, { workspaceId: WS, sprintId: '64b0000000000000000005a1' });
+        expect(repo.findMany.mock.calls[0][0]).toMatchObject({ sprintId: '64b0000000000000000005a1' });
+        await expect(service.getTasks(ALICE, { workspaceId: WS, sprintId: ['64b0000000000000000005a1'] })).rejects.toMatchObject({ statusCode: 400 });
+    });
+
     test('without a limit: the whole list, no paging fields', async () => {
         repo.findMany.mockResolvedValueOnce([{ _id: 'a' }]);
         const res = await service.getTasks(ALICE, { workspaceId: WS });

@@ -130,6 +130,12 @@ function createPgTaskService({ validateWorkspaceMember, getUserChannels, isWorks
             filter.assignedTo = assignedTo;
         }
         if (typeof type === 'string' && type) filter.type = type;
+        for (const field of ['sprintId', 'milestoneId']) {
+            const id = filters[field];
+            if (id === undefined || id === '') continue;
+            if (typeof id !== 'string' || !isObjectId(id)) throw httpError(400, `Invalid ${field}`);
+            filter[field] = id;
+        }
         if (typeof q === 'string' && q.trim()) filter.search = q.trim().slice(0, MAX_SEARCH);
         const paging = parsePaging(filters);
         if (!paging) {

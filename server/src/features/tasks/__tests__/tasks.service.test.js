@@ -239,6 +239,17 @@ describe('task list pages', () => {
     });
 });
 
+describe('sprint and milestone filters', () => {
+    it('narrows the list to one sprint or milestone and refuses a bad id', async () => {
+        await service.getTasks(ALICE, { workspaceId: WS, sprintId: '64b0000000000000000005a1' });
+        expect(String(Task.find.mock.calls[0][0].sprintId)).toBe('64b0000000000000000005a1');
+        await service.getTasks(ALICE, { workspaceId: WS, milestoneId: '64b0000000000000000005a1' });
+        expect(String(Task.find.mock.calls[1][0].milestoneId)).toBe('64b0000000000000000005a1');
+        await expect(service.getTasks(ALICE, { workspaceId: WS, sprintId: { $ne: null } })).rejects.toMatchObject({ statusCode: 400 });
+        await expect(service.getTasks(ALICE, { workspaceId: WS, milestoneId: 'x' })).rejects.toMatchObject({ statusCode: 400 });
+    });
+});
+
 describe('tickets: type and search', () => {
     it('filters the list by type and by a ticket key or words', async () => {
         await service.getTasks(ALICE, { workspaceId: WS, type: 'bug', q: 'ACME-1' });
