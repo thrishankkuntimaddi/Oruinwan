@@ -92,6 +92,7 @@ jobs:
             VITE_GOOGLE_CLIENT_ID=${{ vars.VITE_GOOGLE_CLIENT_ID }}
             VITE_BACKEND_URL=${{ env.SERVER_URL }}
             VITE_API_URL=${{ env.SERVER_URL }}/api
+            ORUINWAN_BUILD_ID=${{ steps.sha.outputs.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

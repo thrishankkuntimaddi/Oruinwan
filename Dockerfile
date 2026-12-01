@@ -29,7 +29,12 @@ ARG VITE_API_URL=""
 ENV VITE_API_URL=$VITE_API_URL
 # Enough memory for the web build on a small (1 GB + swap) server.
 ENV NODE_OPTIONS=--max-old-space-size=1536
-RUN yarn workspace client build
+# version.json reports the product version (one version for everything: mobile/package.json)
+# and the build: the deployed commit when CI passes it, else a timestamp.
+COPY mobile/package.json /tmp/product/package.json
+ARG ORUINWAN_BUILD_ID=""
+RUN ORUINWAN_APP_VERSION=$(node -p "require('/tmp/product/package.json').version") \
+    ORUINWAN_BUILD_ID="${ORUINWAN_BUILD_ID}" yarn workspace client build
 
 # ---- phone interface for phone browsers (mobile/, served at /m/ by server/phoneWebUi) ------
 FROM node:22-slim AS phone
