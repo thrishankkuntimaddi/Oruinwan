@@ -79,7 +79,7 @@ async function setIdle(_io, userId, companyId) {
 }
 
 /** Resolves true when this was the user's last socket anywhere (they are now offline). */
-async function setOffline(_io, userId, socketId, companyId) {
+async function setOffline(_io, userId, socketId, _companyId) {
   const entry = presenceMap.get(userId);
   if (!entry) return false;
 
@@ -98,7 +98,6 @@ async function setOffline(_io, userId, socketId, companyId) {
   });
   if (remaining > 0) return false;
 
-  const lastSeen = new Date();
   await mirror((r) => r.multi().del(socketsKey(userId)).del(userKey(userId)).exec());
 
   identity.users.setOnline(userId, false).catch(() => {});
