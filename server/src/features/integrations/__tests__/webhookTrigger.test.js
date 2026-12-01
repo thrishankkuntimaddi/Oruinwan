@@ -1,6 +1,10 @@
 'use strict';
 
 jest.mock('axios', () => ({ post: jest.fn() }));
+// Address check (DNS-resolving in real use): private, loopback and link-local are refused.
+jest.mock('../../../modules/linkPreview/linkPreview.service', () => ({
+  assertNotSSRF: jest.fn(async (url) => { if (/169\.254\.|\/\/10\.|\/\/192\.168\./.test(url)) throw new Error('private address'); }),
+}));
 jest.mock('../../../modules/notifications/notificationEventEmitter', () => ({ emit: jest.fn() }));
 
 const axios = require('axios');
@@ -40,5 +44,28 @@ describe('webhook.trigger', () => {
   test('eventsOf treats legacy event as [event]', () => {
     expect(Webhook.eventsOf({ event: 'task.created' })).toEqual(['task.created']);
     expect(Webhook.eventsOf({ events: ['a'], event: 'b' })).toEqual(['a']);
+  });
+});
+
+describe('webhooks never reach the server\'s own network', () => {
+  const trigger = require('../webhook.trigger');
+  const Webhook = require('../webhook.model');
+
+  test('a delivery to a cloud-metadata address is refused, not sent and not retried', async () => {
+    axios.post.mockClear();
+    jest.spyOn(Webhook, 'find').mockReturnValue({ lean: async () => [{ _id: 'h9', workspaceId: 'w1', url: 'https://169.254.169.254/latest', secret: 'k', events: ['task.created'], isActive: true }] });
+    jest.spyOn(Webhook, 'findByIdAndUpdate').mockResolvedValue({});
+    await trigger._dispatch('w1', 'task.created', { id: 't1' });
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(Webhook.findByIdAndUpdate.mock.calls.length).toBeLessThanOrEqual(2);
+  });
+
+  test('a test delivery to a private address reports why, without a request', async () => {
+    axios.post.mockClear();
+    jest.spyOn(Webhook, 'findByIdAndUpdate').mockResolvedValue({});
+    const out = await trigger.sendTest({ _id: 'h8', workspaceId: 'w1', url: 'https://10.0.0.5/hook', secret: 'k' });
+    expect(out).toMatchObject({ ok: false, status: 0 });
+    expect(out.error).toMatch(/not allowed/);
+    expect(axios.post).not.toHaveBeenCalled();
   });
 });
