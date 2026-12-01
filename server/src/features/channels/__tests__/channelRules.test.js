@@ -207,3 +207,16 @@ describe('canvas tabs', () => {
         expect(res.statusCode).toBe(403);
     });
 });
+
+describe('the public (signed-out) channel page', () => {
+  test('a private, archived or unknown channel all answer 404, never "this channel is private"', async () => {
+    for (const doc of [channelDoc({ isPublic: false }), channelDoc({ isPublic: true, isArchived: true }), null]) {
+      Channel.findById.mockReturnValue(found(doc));
+      const res = await call(ctrl.getPublicChannelById);
+      expect(res.statusCode).toBe(404);
+    }
+    expect((await call(ctrl.getPublicChannelById, { params: { id: 'nope' } })).statusCode).toBe(404);
+    Channel.findById.mockReturnValue(found(channelDoc({ isPublic: true, isArchived: false })));
+    expect((await call(ctrl.getPublicChannelById)).statusCode).toBe(200);
+  });
+});

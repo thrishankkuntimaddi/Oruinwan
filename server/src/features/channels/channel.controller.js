@@ -322,13 +322,15 @@ exports.getPublicChannelList = async (req, res) => {
 
 exports.getPublicChannelById = async (req, res) => {
   try {
+    // Not public (or no such channel) look the same: the page doesn't confirm a private one exists.
+    if (!mongoose.Types.ObjectId.isValid(String(req.params.id))) return res.status(404).json({ message: "Channel not found" });
     const channel = await Channel.findById(req.params.id)
       .select("_id name description topic workspace createdBy createdAt isPublic isArchived")
       .lean();
     if (channel) await hydrate(channel, { createdBy: { type: 'user', fields: ['username'] } });
 
     if (!channel) return res.status(404).json({ message: "Channel not found" });
-    if (!channel.isPublic) return res.status(403).json({ message: "This channel is private" });
+    if (!channel.isPublic || channel.isArchived) return res.status(404).json({ message: "Channel not found" });
 
     return res.json({ channel });
   } catch (err) {
