@@ -15,7 +15,8 @@ const VALID_STATUSES = ['active', 'suspended', 'removed'];
 function generateTempPassword() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789@#!';
     let pw = '';
-    for (let i = 0; i < 12; i++) pw += chars[Math.floor(Math.random() * chars.length)];
+    // Cryptographic randomness: Math.random() is predictable, and this password opens a new account.
+    for (let i = 0; i < 12; i++) pw += chars[require('crypto').randomInt(chars.length)];
     return pw;
 }
 
@@ -73,7 +74,7 @@ async function inviteEmployee({ companyId, email, firstName, lastName, companyRo
 
     const name = [firstName, lastName].filter(Boolean).join(' ') || email.split('@')[0];
     const baseUsername = name.toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9.]/g, '');
-    const username = `${baseUsername}_${Math.random().toString(36).slice(2, 6)}`;
+    const username = `${baseUsername}_${require('crypto').randomBytes(3).toString('hex').slice(0, 4)}`;
 
     const role = companyRole || 'member';
 

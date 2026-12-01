@@ -510,7 +510,7 @@ exports.login = async (req, res) => {
     
     if (user.deactivatedAt) {
       
-      const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const otpCode = String(require('crypto').randomInt(100000, 1000000)); // unpredictable, unlike Math.random()
 
       
       if (!user.otpCodes) {

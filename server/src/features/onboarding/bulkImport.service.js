@@ -27,15 +27,16 @@ function _generateTempPassword() {
     const digits = '23456789';
     const symbols = '@#$!';
     const all = upper + lower + digits + symbols;
-    let pwd = [
-        upper[Math.floor(Math.random() * upper.length)],
-        lower[Math.floor(Math.random() * lower.length)],
-        digits[Math.floor(Math.random() * digits.length)],
-        symbols[Math.floor(Math.random() * symbols.length)],
-    ];
-    for (let i = 4; i < 12; i++) pwd.push(all[Math.floor(Math.random() * all.length)]);
-    
-    return pwd.sort(() => Math.random() - 0.5).join('');
+    // Cryptographic randomness: Math.random() is predictable, and this password opens a new account.
+    const pick = (set) => set[crypto.randomInt(set.length)];
+    const pwd = [pick(upper), pick(lower), pick(digits), pick(symbols)];
+    for (let i = 4; i < 12; i++) pwd.push(pick(all));
+    // Fisher-Yates shuffle so the required classes aren't always first.
+    for (let i = pwd.length - 1; i > 0; i--) {
+        const j = crypto.randomInt(i + 1);
+        [pwd[i], pwd[j]] = [pwd[j], pwd[i]];
+    }
+    return pwd.join('');
 }
 
 async function _sendWelcomeEmail({ toEmail, name, workEmail, companyName, tempPassword }) {
