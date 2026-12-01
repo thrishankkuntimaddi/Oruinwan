@@ -495,6 +495,19 @@ async function noteReminder(io, { recipientId, workspaceId, noteId, noteTitle, t
     });
 }
 
+/** A message reminder came due. The message is encrypted, so only the reminder's own note shows. */
+async function messageReminder(io, { recipientId, workspaceId, channelId = null, dmSessionId = null, messageId, note = '', setByUsername = null }) {
+    return create(io, {
+        recipient: recipientId,
+        workspaceId,
+        type: 'message_reminder',
+        title: setByUsername ? `${setByUsername} asked to remind you about a message` : 'Reminder: a message you saved',
+        body: note || 'You asked to be reminded about this message.',
+        link: channelId ? `/channel/${channelId}` : (dmSessionId ? `/dm/${dmSessionId}` : null),
+        meta: { messageId: String(messageId), channelId: channelId ? String(channelId) : null, dmSessionId: dmSessionId ? String(dmSessionId) : null, kind: 'message_reminder' },
+    });
+}
+
 async function aiSuggestion(io, { userId, workspaceId, title, body, link = null, meta = {} }) {
     return create(io, {
         recipient: userId,
@@ -630,6 +643,7 @@ async function threadAdded(io, { recipientIds, adderUsername, workspaceId, chann
 
 module.exports = {
     noteReminder,
+    messageReminder,
     PREF_KEY_BY_TYPE,
     TASK_STATUS_LABELS,
     TASK_PRIORITY_LABELS,

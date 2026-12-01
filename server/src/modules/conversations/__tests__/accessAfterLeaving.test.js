@@ -82,7 +82,8 @@ describe('the reminder job', () => {
             { _id: 'r1', userId: ANA, note: 'x', remindAt: before, messageId: { _id: '1', channel: LEFT_CH, createdAt: before } },
             { _id: 'r2', userId: ANA, note: 'y', remindAt: before, messageId: { _id: '2', channel: CH, createdAt: before } },
         ];
-        jest.doMock('../../messages/messageReminder.model', () => ({ find: jest.fn(() => q(due)), updateMany: jest.fn().mockResolvedValue({}) }));
+        jest.doMock('../../messages/messageReminder.model', () => ({ find: jest.fn(() => q(due)), findOneAndUpdate: jest.fn(async (f) => ({ _id: f._id })) }));
+        jest.doMock('../../notifications/notificationService', () => ({ messageReminder: jest.fn(async () => ({})) }));
         jest.doMock('../../messages/message.model', () => ({}));
         jest.doMock('../../../identity/hydrate', () => ({ hydrate: jest.fn(async (d) => d), USER_MIN: {} }));
         const { checkDueReminders } = require('../../../features/reminders/reminders.cron');
