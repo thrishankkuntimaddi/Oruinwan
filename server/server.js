@@ -266,7 +266,6 @@ app.use("/api/owner-dashboard", requireAuth, requireOwner, require("./src/featur
 app.use("/api/manager-dashboard", requireAuth, requireManager, require("./src/features/admin/manager-dashboard.routes"));
 app.use("/api/manager",           requireAuth, requireManager, require("./src/features/admin/manager-dashboard.routes"));
 
-app.use("/api/polls", requireAuth, require("./src/features/polls/poll.routes")); 
 
 app.use("/api/chat", requireAuth, require("./src/features/chatlist/chatlist.routes"));
 app.use("/api/channels", require("./src/features/channels/channel.routes"));

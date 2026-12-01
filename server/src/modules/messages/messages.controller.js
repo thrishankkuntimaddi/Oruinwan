@@ -9,6 +9,7 @@ const DMSession = require('../../../models/DMSession');
 const { handleError } = require('../../../utils/responseHelpers');
 const mongoose = require('mongoose');
 const { canAccessMessage, loadAccessibleMessage } = require('./messageAccess');
+const pollRules = require('./pollRules');
 const { redactReadBy, readersHidingReceipts } = require('../../features/auth/privacy.service');
 const { withReadTimes } = require('./readReceipts.service');
 
@@ -508,27 +509,7 @@ exports.createPollMessage = async (req, res) => {
         if (!channelId && !dmId) {
             return res.status(400).json({ message: 'channelId or dmId is required' });
         }
-        if (!poll || !poll.question || !Array.isArray(poll.options) || poll.options.length < 2) {
-            return res.status(400).json({ message: 'poll.question and at least 2 options are required' });
-        }
-        if (poll.options.length > 10) {
-            return res.status(400).json({ message: 'Maximum 10 poll options allowed' });
-        }
-
-        
-        const pollDoc = {
-            question: poll.question.trim(),
-            options: poll.options.map(opt => ({
-                text: (typeof opt === 'string' ? opt : opt.text).trim(),
-                votes: [],
-            })),
-            allowMultiple: poll.allowMultiple || false,
-            anonymous: poll.anonymous || false,
-            createdBy: senderId,
-            endDate: poll.endDate || null,
-            isActive: true,
-            totalVotes: 0,
-        };
+        const pollDoc = pollRules.cleanPoll(poll, senderId);
 
         // Same rules as any message: membership, blocked DMs, announcement channels.
         const { prepareSend } = require('./sendRules');
@@ -591,6 +572,7 @@ function broadcastPollUpdate(req, message, poll) {
 exports.closePoll = async (req, res) => {
     try {
         const userId = req.user.sub;
+        if (!mongoose.isValidObjectId(String(req.params.messageId))) return res.status(404).json({ message: 'Poll not found' });
         const Message = require('./message.model');
         const message = await Message.findById(req.params.messageId);
         if (!message || message.type !== 'poll' || !message.poll) {
@@ -603,11 +585,13 @@ exports.closePoll = async (req, res) => {
         if (!message.poll.isActive) {
             return res.status(400).json({ message: 'Poll is already closed' });
         }
-        message.poll.isActive = false;
-        message.markModified('poll');
-        await message.save();
+        // Only the flag changes: a vote landing at the same moment is kept.
+        const closed = await require('./message.model').findOneAndUpdate(
+            { _id: message._id, type: 'poll' }, { $set: { 'poll.isActive': false } }, { new: true },
+        );
+        message.poll = closed.poll;
 
-        const poll = await enrichPollVoters(message);
+        const poll = await enrichPollVoters(closed);
         broadcastPollUpdate(req, message, poll);
         return res.json({ message: { ...message.toObject(), poll } });
     } catch (err) {
@@ -626,6 +610,7 @@ exports.voteOnPoll = async (req, res) => {
         if (!Array.isArray(optionIndices)) {
             return res.status(400).json({ message: 'optionIndices must be an array' });
         }
+        if (!mongoose.isValidObjectId(String(messageId))) return res.status(404).json({ message: 'Message not found' });
 
         const Message = require('./message.model');
         const message = await Message.findById(messageId);
@@ -635,7 +620,7 @@ exports.voteOnPoll = async (req, res) => {
         }
 
         const poll = message.poll;
-        if (!poll || !poll.isActive) {
+        if (!poll || !pollRules.isOpen(poll)) {
             return res.status(400).json({ message: 'Poll is closed or not found' });
         }
 
@@ -645,44 +630,21 @@ exports.voteOnPoll = async (req, res) => {
         }
 
         
-        if (optionIndices.length > 0 && optionIndices.some(i => i < 0 || i >= poll.options.length)) {
-            return res.status(400).json({ message: 'Invalid option index' });
-        }
+        const picks = pollRules.cleanVote(optionIndices, poll);
 
-        
-        if (!poll.allowMultiple && optionIndices.length > 1) {
-            return res.status(400).json({ message: 'This poll only allows one selection' });
-        }
+        // One atomic write: concurrent voters never overwrite each other, and a poll that
+        // closed in the meantime takes nothing.
+        const updated = await Message.findOneAndUpdate(
+            pollRules.openPollFilter(message._id), pollRules.votePipeline(userId, picks), { new: true },
+        );
+        if (!updated) return res.status(400).json({ message: 'Poll is closed or not found' });
 
-        
-        const userIdStr = userId.toString();
-        poll.options.forEach(opt => {
-            opt.votes = opt.votes.filter(v => v.toString() !== userIdStr);
-        });
+        const pollWithVoterNames = await enrichPollVoters(updated);
+        broadcastPollUpdate(req, updated, pollWithVoterNames);
 
-        
-        optionIndices.forEach(idx => {
-            const opt = poll.options[idx];
-            if (opt && !opt.votes.some(v => v.toString() === userIdStr)) {
-                opt.votes.push(userId);
-            }
-        });
-
-        
-        const allVoters = new Set();
-        poll.options.forEach(opt => opt.votes.forEach(v => allVoters.add(v.toString())));
-        poll.totalVotes = allVoters.size;
-
-        
-        message.markModified('poll');
-        await message.save();
-
-        
-        const pollWithVoterNames = await enrichPollVoters(message);
-        broadcastPollUpdate(req, message, pollWithVoterNames);
-
-        return res.json({ message: { ...message.toObject(), poll: pollWithVoterNames } });
+        return res.json({ message: { ...updated.toObject(), poll: pollWithVoterNames } });
     } catch (err) {
+        if (err && err.status && err.status < 500) return res.status(err.status).json({ message: err.message });
         return handleError(res, err, 'VOTE ON POLL ERROR');
     }
 };
