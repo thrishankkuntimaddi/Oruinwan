@@ -431,6 +431,7 @@ app.use('/api/marketplace', require('./src/features/community/marketplace.routes
 if (processRole.serves.sockets) {
   // Before anything adds listeners: a listener that throws must not exit the process.
   require('./src/socket/safeListeners').registerSafeListeners(io);
+  require('./src/socket/eventRateLimit').registerEventRateLimit(io);
   registerSocketAuth(io);
   registerSocketConnection(io);
   presenceService.startPresenceHeartbeat();
