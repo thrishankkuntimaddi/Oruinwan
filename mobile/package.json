@@ -42,7 +42,7 @@
     "@firebase/remote-config": "^0.9.3",
     "@mediapipe/tasks-vision": "1.2.2",
     "barcode-detector": "3.2.2",
-    "fflate": "0.8.2",
+    "fflate": "0.8.3",
     "highlight.js": "^11.11.1",
     "lib0": "^0.2.119",
     "lucide-react": "^1.55.0",
@@ -68,5 +68,10 @@
     "tailwindcss": "^4.3.3",
     "vite": "^8.3.4",
     "vitest": "^5.0.3"
+  },
+  "overrides": {
+    "uuid": "^11.1.1",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.1"
   }
 }
