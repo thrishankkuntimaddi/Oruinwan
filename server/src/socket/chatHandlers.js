@@ -76,8 +76,9 @@ module.exports = function registerChatHandlers(io, socket) {
   // Room restoration runs in the background. Nothing here may be awaited before
   // the socket.on(...) registrations below: events a client emits right after
   // connecting (chat:join, typing, votes) would otherwise arrive with no
-  // listener and be silently dropped.
-  (async () => {
+  // listener and be silently dropped. Presence waits on socket.data.roomsReady to know which
+  // conversations to announce to.
+  socket.data.roomsReady = (async () => {
     const joinedRooms = [];
 
     try {

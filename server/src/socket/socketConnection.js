@@ -1,23 +1,20 @@
 const identity = require('../identity');
-const DMSession = require('../../models/DMSession');
 const logger = require('../../utils/logger');
 const registerChatHandlers = require('./chatHandlers');
 const presenceService = require('../features/presence/presence.service');
 
+/** The DM rooms this socket is in (joined on connect for active workspaces, and as DMs start). */
+const dmRoomsOf = (rooms) => [...(rooms || [])].filter((r) => typeof r === 'string' && r.startsWith('dm:'));
+
 /**
  * Emit a presence change only to sockets that share a tenant/conversation with the user:
- * the company room (auto-joined in chatHandlers as `company_<id>`) and the user's DM rooms
- * (`dm:<sessionId>`, auto-joined in chatHandlers). Never broadcast to every tenant.
+ * the company room (`company_<id>`) and the DM rooms this socket joined. No database read:
+ * presence changes are the most frequent socket event, and the joined rooms are exactly the
+ * DMs of workspaces the person still belongs to (a DM in a workspace they left is not told).
  */
-async function emitStatusChanged(io, userId, companyId, payload) {
-  const rooms = [];
+function emitStatusChanged(io, companyId, dmRooms, payload) {
+  const rooms = [...dmRooms];
   if (companyId) rooms.push(`company_${companyId}`);
-  try {
-    const dms = await DMSession.find({ participants: userId }).select('_id').lean();
-    for (const dm of dms) rooms.push(`dm:${dm._id}`);
-  } catch (err) {
-    logger.warn({ err }, '[PRESENCE] Could not load DM rooms for status broadcast');
-  }
   if (rooms.length > 0) io.to(rooms).emit('user-status-changed', payload);
 }
 
@@ -40,8 +37,11 @@ function registerSocketConnection(io) {
     const announce = (status) => {
       if (announced === status) return undefined;
       announced = status;
-      return emitStatusChanged(io, socketUserId, userCompanyId, { userId: socketUserId, status });
+      return emitStatusChanged(io, userCompanyId, dmRoomsOf(socket.rooms), { userId: socketUserId, status });
     };
+    // Rooms are gone by 'disconnect': keep the last list to announce "offline" to.
+    let lastDmRooms = [];
+    socket.on('disconnecting', () => { lastDmRooms = dmRoomsOf(socket.rooms); });
     socket.on('user:idle', () => {
       presenceService.setIdle(io, socketUserId, userCompanyId).then(() => announce('away')).catch(() => {});
     });
@@ -52,7 +52,7 @@ function registerSocketConnection(io) {
 
     socket.on('disconnect', () => {
       presenceService.setOffline(io, socketUserId, socket.id, userCompanyId)
-        .then((offline) => offline && emitStatusChanged(io, socketUserId, userCompanyId, { userId: socketUserId, status: 'offline' }))
+        .then((offline) => offline && emitStatusChanged(io, userCompanyId, lastDmRooms, { userId: socketUserId, status: 'offline' }))
         .catch(() => {});
       logger.debug({ userId: socketUserId }, 'Socket disconnected');
     });
@@ -77,7 +77,9 @@ function registerSocketConnection(io) {
 
       try {
         await presenceService.setOnline(io, socketUserId, socket.id, userCompanyId);
-        await emitStatusChanged(io, socketUserId, userCompanyId, { userId: socketUserId, status: 'active' });
+        // After the conversation rooms are joined, so "online" reaches every DM.
+        await socket.data.roomsReady;
+        if (socket.connected) emitStatusChanged(io, userCompanyId, dmRoomsOf(socket.rooms), { userId: socketUserId, status: 'active' });
       } catch (err) {
         logger.error({ err }, 'Error setting user online (presence)');
       }
