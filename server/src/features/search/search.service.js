@@ -414,12 +414,19 @@ async function searchNotes(workspaceId, userId, searchRegex, { dateFilter, tags,
     }
 }
 
-async function searchFiles(workspaceId, searchRegex, { dateFilter, tags, limit, offset, meta } = {}) {
+async function searchFiles(workspaceId, userId, searchRegex, { dateFilter, tags, limit, offset, meta } = {}) {
     try {
         const query = {
             workspaceId,
             isDeleted: false,
         };
+        // Same rule as the Files page: a restricted file shows only to its owner, workspace
+        // owners/admins and the people it is shared with.
+        const access = await identity.workspaces.membership(workspaceId, userId);
+        if (!access?.member) return [];
+        if (!access.isAdmin) {
+            addAnd(query, { $or: [{ access: { $ne: 'restricted' } }, { createdBy: userId }, { 'permissions.user': userId }] });
+        }
         addText(query, searchRegex, ['name', 'description', 'tags']);
         if (dateFilter) query.createdAt = dateFilter;
         if (tags && tags.length > 0) query.tags = { $in: tags };
@@ -560,7 +567,7 @@ async function runStructured(parsed, { workspaceId, userId, type, from, to, chan
 
     const [messages, files, users, channels, tasks, notes, knowledge] = await Promise.all([
         run('message')   ? searchMessages(workspaceId, userId, searchRegex, o('message')) : [],
-        run('file')      ? searchFiles(workspaceId, searchRegex, o('file'))               : [],
+        run('file')      ? searchFiles(workspaceId, userId, searchRegex, o('file'))       : [],
         run('user') && peopleRegex ? searchContacts(workspaceId, userId, peopleRegex, o('user')) : [],
         run('channel')   ? searchChannels(workspaceId, userId, searchRegex, o('channel')) : [],
         run('task')      ? searchTasks(workspaceId, userId, searchRegex, o('task'))       : [],

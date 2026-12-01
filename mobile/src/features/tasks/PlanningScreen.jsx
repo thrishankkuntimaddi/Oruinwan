@@ -1,7 +1,7 @@
 // Planning: sprints (with a board), milestones, a timeline of due dates, everyone's workload, the
 // time report, design reviews and task templates — the same Planning section as the web's Tasks
 // panel. One screen with a view picker; sprints and reviews open their own screens in this tab.
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { CalendarRange, Clock, Flag, GanttChart, LayoutTemplate, ListChecks, Milestone, Plus, Rocket, Trash2, Users, X } from 'lucide-react';
 import { nav } from '../../app/nav.js';
 import { useWide } from '../../app/layout.js';
@@ -241,10 +241,26 @@ export function useMoveTask(keys, { sprintId = null, sprints = null } = {}) {
 }
 
 /** Picks tasks (not done, not already in this sprint) to add to a sprint. */
-function AddToSprintSheet({ open, onClose, sprint, tasks }) {
+/** value, once it has stopped changing for `ms`. */
+function useDebounced(value, ms = 250) {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return v;
+}
+
+/**
+ * Pick tasks to add to a sprint. The candidates come from the server (a search as you type),
+ * so the sheet works however many tasks the workspace has.
+ */
+function AddToSprintSheet({ open, onClose, sprint }) {
   const ws = useSession((s) => s.workspaceId);
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(null);
+  const q = useDebounced(query.trim());
+  const { data: tasks } = useQuery(ws && `planning:${ws}:find:${q}`, () => api().planningTasks(ws, { q, limit: 200 }));
   const options = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (tasks || [])
@@ -257,7 +273,8 @@ function AddToSprintSheet({ open, onClose, sprint, tasks }) {
     try {
       await api().setTaskPlanning(t.id, { sprintId: sprint.id });
       setQueryData(`planning:${ws}`, (list) => list?.map((x) => (x.id === t.id ? { ...x, sprintId: sprint.id } : x)));
-      invalidate('sprints', `taskplan:${t.id}`);
+      // The sprint board and every search list refetch (they share the planning:<ws> prefix).
+      invalidate('sprints', `planning:${ws}`, `taskplan:${t.id}`);
       toast(`Added to ${sprint.name}`, 'success');
     } catch (err) {
       toast(err.message || "Couldn't add the task", 'danger');
@@ -298,10 +315,12 @@ export function SprintScreen({ id }) {
   const wide = useWide();
   const directory = useDirectory();
   const { data: sprints } = useQuery(ws && `sprints:${ws}`, () => api().sprints(ws));
-  const { data: tasks, loading } = usePlanningTasks();
+  // Only this sprint's tasks, not the whole workspace's.
+  const boardKey = ws && `planning:${ws}:sprint:${id}`;
+  const { data: tasks, loading } = useQuery(boardKey, () => api().planningTasks(ws, { sprintId: id }));
   const sprint = (sprints || []).find((s) => s.id === id);
   const [menu, setMenu] = useState(false);
-  const mover = useMoveTask([`planning:${ws}`], { sprintId: id, sprints });
+  const mover = useMoveTask([boardKey, `planning:${ws}`], { sprintId: id, sprints });
   const [adding, setAdding] = useState(false);
   const board = useMemo(() => sprintBoard(tasks || [], id), [tasks, id]);
   const count = board.reduce((n, c) => n + c.items.length, 0);
@@ -377,7 +396,7 @@ export function SprintScreen({ id }) {
         )}
       </Body>
       {mover.ui}
-      {adding && <AddToSprintSheet open onClose={() => setAdding(false)} sprint={sprint} tasks={tasks} />}
+      {adding && <AddToSprintSheet open onClose={() => setAdding(false)} sprint={sprint} />}
       <ActionSheet
         open={menu}
         onClose={() => setMenu(false)}

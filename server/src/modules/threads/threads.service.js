@@ -211,6 +211,8 @@ async function followAndNotify(io, { parent, replierId, senderUsername, mentionT
         } catch (_) { /* the notification still goes out, without the channel name */ }
     }
 
+    const everyone = mentionedIds.length + broadcastIds.length;
+    const members = everyone > 1 ? await notificationService.activeMemberIds(parent.workspace) : undefined;
     const notifyMention = (userId, isEveryone) => notificationService.mention(io, {
         mentionedUserId: userId,
         senderUsername: senderUsername || 'Someone',
@@ -221,12 +223,12 @@ async function followAndNotify(io, { parent, replierId, senderUsername, mentionT
         snippet: 'in a thread',
         parentMessageId: String(parent._id),
         ...(isEveryone ? { isEveryone: true } : {}),
-    });
-    if (mentionedSet.size > 0) {
-        await Promise.allSettled([
-            ...mentionedIds.map((userId) => notifyMention(userId, false)),
-            ...broadcastIds.map((userId) => notifyMention(userId, true)),
-        ]);
+    }, { members });
+    if (mentionedSet.size > 0 && members !== null) {
+        await notificationService.eachBounded(
+            [...mentionedIds.map((id) => [id, false]), ...broadcastIds.map((id) => [id, true])],
+            ([userId, isEveryone]) => notifyMention(userId, isEveryone),
+        );
     }
     if (recipientIds.length === 0) return mentionedSet.size;
 

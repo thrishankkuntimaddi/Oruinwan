@@ -482,9 +482,17 @@ export const workAdapter = {
     const data = await api.get(`/v2/tasks/${id}`);
     return mapPlanningTask(data.task || data);
   },
-  /** Every task (subtasks included) with planning fields, for sprints, milestones, timeline. */
-  async planningTasks(ws) {
-    const data = await api.get('/v2/tasks', { workspaceId: ws, includeSubtasks: 'true' });
+  /**
+   * Tasks (subtasks included) with planning fields. With no filter: every task, for milestones
+   * and the timeline. { sprintId }: one sprint's tasks (the sprint board, however big the
+   * workspace). { q, limit }: tasks matching a search (picking tasks to add to a sprint).
+   */
+  async planningTasks(ws, { sprintId, q, limit } = {}) {
+    const params = { workspaceId: ws, includeSubtasks: 'true' };
+    if (sprintId) params.sprintId = sprintId;
+    if (q && q.trim()) params.q = q.trim();
+    if (sprintId || limit) params.limit = Math.min(limit || 500, 500);
+    const data = await api.get('/v2/tasks', params);
     return (data.tasks || []).map(mapPlanningTask);
   },
   /** Subtasks start as To do; assigned to the author so they can tick them off. */
@@ -1090,14 +1098,15 @@ export const workAdapter = {
     await api.post(`/workspaces/${ws}/remove-member`, { userId });
   },
   /** Owner only: the new owner must be an active member; you stay on as an admin. */
-  async transferOwnership(ws, userId) {
-    return api.post(`/workspaces/${ws}/transfer-ownership`, { userId });
+  async transferOwnership(ws, userId, password) {
+    // The server asks for the owner's password (or a recent sign-in without one).
+    return api.post(`/workspaces/${ws}/transfer-ownership`, password ? { userId, password } : { userId });
   },
   async archiveWorkspace(ws) {
     await api.post(`/workspaces/${ws}/archive`);
   },
-  async deleteWorkspace(ws) {
-    await api.del(`/workspaces/${ws}`);
+  async deleteWorkspace(ws, password) {
+    await (password ? api.del(`/workspaces/${ws}`, { password }) : api.del(`/workspaces/${ws}`));
   },
   async leaveWorkspace(ws) {
     await api.post(`/workspaces/${ws}/leave`);

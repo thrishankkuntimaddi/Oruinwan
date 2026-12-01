@@ -8,7 +8,6 @@ const { handleError } = require('../../../utils/responseHelpers');
 
 exports.listTemplates = async (req, res) => {
   try {
-    const userId = req.user?.sub;
     const companyId = req.user?._dbUser?.companyId || null;
 
     const query = {
@@ -222,7 +221,7 @@ exports.importTemplate = async (req, res) => {
     }
 
     const ws = await identity.workspaces.findById(workspaceId);
-    if (!ws || !ws.members.some(m => String(m.user) === String(userId) && m.status !== 'removed')) return res.status(403).json({ message: 'You are not a member of the target workspace' });
+    if (!ws || !ws.members.some(m => String(m.user) === String(userId) && (m.status || 'active') === 'active')) return res.status(403).json({ message: 'You are not a member of the target workspace' });
 
     // Channels (with encryption keys), settings and feature toggles.
     const before = await Channel.countDocuments({ workspace: workspaceId });

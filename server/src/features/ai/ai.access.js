@@ -55,7 +55,7 @@ function requireAIAccess({ optional = false, adminOnly = false } = {}) {
             }
             const ws = await identity.workspaces.findById(workspaceId, { activeOnly: true });
             if (!ws) return res.status(404).json({ message: 'Workspace not found' });
-            const me = (ws.members || []).find(m => String(m.user?._id || m.user) === String(req.user.sub) && m.status !== 'removed');
+            const me = (ws.members || []).find(m => String(m.user?._id || m.user) === String(req.user.sub) && (m.status || 'active') === 'active');
             if (!me) return res.status(403).json({ message: 'You are not a member of this workspace', code: 'WORKSPACE_ACCESS_DENIED' });
             const isAdmin = me.role === 'admin' || me.role === 'owner';
             if (adminOnly && !isAdmin) return res.status(403).json({ message: 'Workspace admin required', code: 'INSUFFICIENT_WORKSPACE_ROLE' });

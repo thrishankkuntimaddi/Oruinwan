@@ -185,3 +185,15 @@ describe('task discussion: replies copied from the chat thread', () => {
     expect(d.entries[1]).toMatchObject({ text: 'plain(C) in dm:g1', fromThread: true });
   });
 });
+
+describe('planning tasks in a big workspace', () => {
+  it('asks for one sprint, or for a search, instead of every task', async () => {
+    mockApi.get.mockResolvedValue({ tasks: [] });
+    await a.planningTasks('w1');
+    expect(mockApi.get).toHaveBeenLastCalledWith('/v2/tasks', { workspaceId: 'w1', includeSubtasks: 'true' });
+    await a.planningTasks('w1', { sprintId: 's1' });
+    expect(mockApi.get).toHaveBeenLastCalledWith('/v2/tasks', { workspaceId: 'w1', includeSubtasks: 'true', sprintId: 's1', limit: 500 });
+    await a.planningTasks('w1', { q: ' login ', limit: 200 });
+    expect(mockApi.get).toHaveBeenLastCalledWith('/v2/tasks', { workspaceId: 'w1', includeSubtasks: 'true', q: 'login', limit: 200 });
+  });
+});

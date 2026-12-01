@@ -27,7 +27,9 @@ const ChannelsPanel = ({ title, isMobile = false }) => {
     const { showToast } = useToast();
     const { socket, addChannelListener } = useSocket();
     const notif = useNotifications();
-    const seedConversationUnread = notif?.seedConversationUnread;
+
+    const seedUnread = useRef(null);
+    seedUnread.current = (type, items) => notif?.seedConversationUnread?.(type, items);
 
     const [showCreateChannelModal, setShowCreateChannelModal] = useState(false);
     // "Create channel" on the Channels page opens this panel's dialog.
@@ -78,7 +80,7 @@ const ChannelsPanel = ({ title, isMobile = false }) => {
                 }));
 
                 setChannels(mappedChannels);
-                seedConversationUnread?.('channel', response.data.channels.map(ch => ({ id: ch._id, unread: ch.unreadCount || 0 })));
+                seedUnread.current('channel', response.data.channels.map(ch => ({ id: ch._id, unread: ch.unreadCount || 0 })));
                 setIsLoadingChannels(false);
             } catch (err) {
                 logger.error('❌ Error fetching channels:', err);

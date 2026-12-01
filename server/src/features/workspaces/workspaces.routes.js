@@ -10,12 +10,13 @@ const requireAuth = require('../../shared/middleware/auth');
 const requireCompanyMember = require('../../shared/middleware/requireCompanyMember');
 const requireWorkspaceMember = require('../../shared/middleware/requireWorkspaceMember');
 const enforceRoleCeiling = require('../../shared/middleware/enforceRoleCeiling');
+const requireReauth = require('../../shared/middleware/requireReauth');
+// Export and clone read the whole workspace: 10 an hour per person.
+const heavyLimit = require('../../shared/middleware/userRateLimit').userRateLimit({ windowMs: 3_600_000, max: 10, message: 'Too many exports, try again later.' });
 
-const memberGate = [requireAuth, requireCompanyMember, requireWorkspaceMember];
 
 const memberGatePersonal = [requireAuth, requireWorkspaceMember];
 
-const adminGate = [...memberGate, enforceRoleCeiling({ minRole: 'admin' })];
 
 const requireWorkspaceAdmin = (req, res, next) => {
     const role = req.workspaceRole; 
@@ -119,8 +120,9 @@ const requireWorkspaceOwner = (req, res, next) => {
     req.effectiveRole = role;
     next();
 };
-router.delete('/:id', ...memberGatePersonal, requireWorkspaceOwner, workspaceController.deleteWorkspace);
-router.post('/:id/transfer-ownership', ...memberGatePersonal, requireWorkspaceOwner, lifecycle.transferOwnership);
+// Erasing a workspace and giving it away need the owner's password (or a recent sign-in).
+router.delete('/:id', ...memberGatePersonal, requireWorkspaceOwner, requireReauth, workspaceController.deleteWorkspace);
+router.post('/:id/transfer-ownership', ...memberGatePersonal, requireWorkspaceOwner, requireReauth, lifecycle.transferOwnership);
 router.post('/:id/archive', ...memberGatePersonal, requireWorkspaceOwner, lifecycle.archiveWorkspace);
 // An archived workspace fails requireWorkspaceMember, so restoring checks ownership itself.
 router.post('/:id/unarchive', requireAuth, lifecycle.unarchiveWorkspace);
@@ -128,9 +130,9 @@ router.post('/:id/unarchive', requireAuth, lifecycle.unarchiveWorkspace);
 const workspacePermissionsRouter = require('../workspace-permissions/workspace-permissions.routes');
 router.use('/:id', workspacePermissionsRouter);
 
-router.post('/:id/clone', ...adminGatePersonal, planGuards.workspaceCreate, workspaceController.cloneWorkspace);
+router.post('/:id/clone', ...adminGatePersonal, heavyLimit, planGuards.workspaceCreate, workspaceController.cloneWorkspace);
 
-router.get('/:id/export', ...adminGatePersonal, workspaceController.exportWorkspace); // includes private channels: admins only
+router.get('/:id/export', ...adminGatePersonal, heavyLimit, workspaceController.exportWorkspace); // includes private channels: admins only
 
 router.post('/import', requireAuth, planGuards.workspaceCreate, workspaceController.importWorkspace);
 

@@ -14,15 +14,87 @@ const conversationKeysService = require('../../modules/conversations/conversatio
 const logger = require('../../shared/utils/logger');
 const notificationService = require('../../modules/notifications/notificationService');
 
-async function isWorkspaceOwner(userId, workspaceId) {
-  if (!workspaceId) return false;
+/** The person's role in the workspace, or null unless they are an active member of it. */
+async function activeRole(workspaceId, userId) {
+  if (!workspaceId || !userId) return null;
   const ws = await identity.workspaces.findById(workspaceId);
-  if (!ws) return false;
-  return ws.members.some(
-    m => m.user?.toString() === userId.toString() &&
-      (m.role === 'owner' || m.role === 'admin')
+  const m = (ws?.members || []).find(
+    (x) => String(x.user?._id || x.user) === String(userId) && (x.status || 'active') === 'active'
   );
+  return m ? (m.role || 'member') : null;
 }
+
+async function isWorkspaceOwner(userId, workspaceId) {
+  const role = await activeRole(workspaceId, userId);
+  return role === 'owner' || role === 'admin';
+}
+
+/**
+ * Channel admins and workspace owners/admins manage a channel, but only while they are
+ * still active in its workspace: a suspended or removed member keeps no admin rights.
+ */
+async function canManage(channel, userId) {
+  const role = await activeRole(channel.workspace, userId);
+  if (!role) return false;
+  return role === 'owner' || role === 'admin' || channel.isAdmin(userId);
+}
+
+const NAME_MAX = 80;
+const DESCRIPTION_MAX = 1000;
+const TAB_NAME_MAX = 100;
+const TAB_CONTENT_MAX = 500000;
+const TAB_TYPES = ['canvas', 'tasks'];
+
+/** A trimmed channel name, or an error message. */
+function checkName(name) {
+  if (typeof name !== 'string' || !name.trim()) return { error: 'Channel name required' };
+  if (name.trim().length > NAME_MAX) return { error: `Channel name must be at most ${NAME_MAX} characters` };
+  return { value: name.trim() };
+}
+
+function checkDescription(description) {
+  if (description === undefined) return { value: undefined };
+  if (description === null) return { value: '' };
+  if (typeof description !== 'string') return { error: 'Description must be text' };
+  if (description.length > DESCRIPTION_MAX) return { error: `Description must be at most ${DESCRIPTION_MAX} characters` };
+  return { value: description };
+}
+
+/** Active workspace members see public channels; private ones only their own members. */
+async function canSeeChannel(channel, userId) {
+  if (!(await activeRole(channel.workspace, userId))) return false;
+  if (!channel.isPrivate || channel.isDefault) return true;
+  return isMember(channel.members, userId);
+}
+
+/** Private channels are never discoverable nor shared publicly; public ones are both findable and joinable. */
+function setPrivacy(channel, isPrivate) {
+  channel.isPrivate = isPrivate;
+  channel.isDiscoverable = !isPrivate;
+  if (isPrivate) channel.isPublic = false;
+}
+
+const isText = (v) => typeof v === 'string';
+
+/** Why a tab's fields are refused, or null when they are fine. Only the fields given are checked. */
+function checkTabFields({ name, type, content, drawingData, emoji, coverColor, wordCount }, { requireName = false } = {}) {
+  if (requireName || name !== undefined) {
+    if (!isText(name) || !name.trim()) return "Tab name is required";
+    if (name.trim().length > TAB_NAME_MAX) return `Tab name must be at most ${TAB_NAME_MAX} characters`;
+  }
+  if (type !== undefined && !TAB_TYPES.includes(type)) return `Tab type must be one of: ${TAB_TYPES.join(', ')}`;
+  if (content !== undefined && (!isText(content) || content.length > TAB_CONTENT_MAX)) return "Canvas content is too large";
+  if (drawingData !== undefined && (!Array.isArray(drawingData) || JSON.stringify(drawingData).length > TAB_CONTENT_MAX * 4)) {
+    return "Drawing is too large";
+  }
+  if (emoji !== undefined && (!isText(emoji) || emoji.length > 32)) return "Invalid emoji";
+  if (coverColor !== undefined && (!isText(coverColor) || !/^(#[0-9a-f]{3,8}|var\(--[a-z0-9-]{1,40}\)|[a-z]{3,20})$/i.test(coverColor))) return "Invalid cover color";
+  if (wordCount !== undefined && !(Number.isInteger(wordCount) && wordCount >= 0)) return "Invalid word count";
+  return null;
+}
+
+const isDuplicateName = (err) => err?.code === 11000;
+const DUPLICATE_NAME = 'A channel with this name already exists in this workspace';
 
 exports.createChannel = async (req, res) => {
   logger.debug('createChannel invoked');
@@ -34,15 +106,23 @@ exports.createChannel = async (req, res) => {
       return res.status(400).json({ message: "Workspace ID is required" });
     }
 
-    if (!name || typeof name !== "string" || name.trim().length === 0) {
-      return res.status(400).json({ message: "Channel name required" });
+    const checkedName = checkName(name);
+    if (checkedName.error) return res.status(400).json({ message: checkedName.error });
+    const checkedDescription = checkDescription(description);
+    if (checkedDescription.error) return res.status(400).json({ message: checkedDescription.error });
+    if (!Array.isArray(memberIds) || memberIds.some((id) => !mongoose.Types.ObjectId.isValid(String(id)))) {
+      return res.status(400).json({ message: "memberIds must be a list of user ids" });
+    }
+    if (!mongoose.Types.ObjectId.isValid(String(workspaceId))) {
+      return res.status(400).json({ message: "Invalid workspace ID" });
     }
 
     const workspace = await identity.workspaces.findById(workspaceId);
     if (!workspace) {
       return res.status(404).json({ message: "Workspace not found" });
     }
-    const membership = (workspace.members || []).find(m => String(m.user) === String(userId));
+    const activeMembers = (workspace.members || []).filter(m => (m.status || 'active') === 'active');
+    const membership = activeMembers.find(m => String(m.user) === String(userId));
     if (!membership) {
       return res.status(403).json({ message: "You are not a member of this workspace" });
     }
@@ -53,7 +133,7 @@ exports.createChannel = async (req, res) => {
 
     const distinctMemberIds = Array.from(new Set([userId, ...(memberIds || [])].map(String)));
 
-    const workspaceMemberIds = new Set((workspace.members || []).map(m => String(m.user)));
+    const workspaceMemberIds = new Set(activeMembers.map(m => String(m.user)));
     const outsiders = distinctMemberIds.filter(id => !workspaceMemberIds.has(id));
     if (outsiders.length > 0) {
       return res.status(403).json({ message: "Cannot add users who are not workspace members to this channel", invalidMembers: outsiders });
@@ -65,16 +145,25 @@ exports.createChannel = async (req, res) => {
       joinedAt: new Date()
     }));
 
-    const channel = await Channel.create({
-      workspace: workspaceId,
-      name: name.trim(),
-      description,
-      members,
-      createdBy: userId,
-      isPrivate,
-      // Public or private, nothing in between: every public channel can be found and joined.
-      isDiscoverable: !isPrivate,
-    });
+    let channel;
+    try {
+      channel = await Channel.create({
+        workspace: workspaceId,
+        company: workspace.company || null,
+        name: checkedName.value,
+        description: checkedDescription.value || "",
+        members,
+        // The creator runs the channel: without this nobody (but workspace admins) could manage it.
+        admins: [userId],
+        createdBy: userId,
+        isPrivate: !!isPrivate,
+        // Public or private, nothing in between: every public channel can be found and joined.
+        isDiscoverable: !isPrivate,
+      });
+    } catch (createErr) {
+      if (isDuplicateName(createErr)) return res.status(409).json({ message: DUPLICATE_NAME });
+      throw createErr;
+    }
 
     try {
       logger.debug({ channelId: channel._id, channelName: channel.name }, '[PHASE 5] Generating conversation key');
@@ -174,14 +263,14 @@ exports.getMyChannels = async (req, res) => {
     const userId = req.user.sub;
     const { workspaceId } = req.query;
 
-    if (!workspaceId) {
+    if (!workspaceId || !mongoose.Types.ObjectId.isValid(String(workspaceId))) {
       return res.status(400).json({ message: "Workspace ID is required" });
     }
+    // Public channels are public to the workspace, not to every signed-in account.
+    if (!(await activeRole(workspaceId, userId))) {
+      return res.status(403).json({ message: "You are not a member of this workspace" });
+    }
 
-    
-    
-    
-    
     const channels = await Channel.find({
       workspace: workspaceId,
       $or: [
@@ -233,13 +322,15 @@ exports.getPublicChannelList = async (req, res) => {
 
 exports.getPublicChannelById = async (req, res) => {
   try {
+    // Not public (or no such channel) look the same: the page doesn't confirm a private one exists.
+    if (!mongoose.Types.ObjectId.isValid(String(req.params.id))) return res.status(404).json({ message: "Channel not found" });
     const channel = await Channel.findById(req.params.id)
       .select("_id name description topic workspace createdBy createdAt isPublic isArchived")
       .lean();
     if (channel) await hydrate(channel, { createdBy: { type: 'user', fields: ['username'] } });
 
     if (!channel) return res.status(404).json({ message: "Channel not found" });
-    if (!channel.isPublic) return res.status(403).json({ message: "This channel is private" });
+    if (!channel.isPublic || channel.isArchived) return res.status(404).json({ message: "Channel not found" });
 
     return res.json({ channel });
   } catch (err) {
@@ -261,7 +352,7 @@ exports.togglePublicChannel = async (req, res) => {
     if (!channel) return res.status(404).json({ message: "Channel not found" });
 
     
-    if (!channel.isAdmin(userId) && !await isWorkspaceOwner(userId, channel.workspace)) {
+    if (!await canManage(channel, userId)) {
       return res.status(403).json({ message: "Only channel admins or workspace owners can change public status" });
     }
 
@@ -284,18 +375,6 @@ exports.togglePublicChannel = async (req, res) => {
     return res.json({ message: `Channel is now ${isPublic ? "public" : "private"}`, isPublic: channel.isPublic });
   } catch (err) {
     return handleError(res, err, "TOGGLE PUBLIC CHANNEL ERROR");
-  }
-};
-
-exports.getPublicChannels = async (req, res) => {
-  try {
-    const channels = await Channel.find({ isPrivate: false })
-      .select("_id name description members createdBy createdAt")
-      .sort({ createdAt: -1 })
-      .lean();
-    return res.json({ channels });
-  } catch (err) {
-    return handleError(res, err, "GET PUBLIC CHANNELS ERROR");
   }
 };
 
@@ -437,13 +516,16 @@ exports.removeChannelMember = async (req, res) => {
   try {
     const userId = req.user.sub;
     const channelId = req.params.id;
-    const { userId: victimId } = req.body;
+    const { userId: victimId } = req.body || {};
+    if (!victimId || !mongoose.Types.ObjectId.isValid(String(victimId))) {
+      return res.status(400).json({ message: "userId of the member to remove is required" });
+    }
 
     const channel = await Channel.findById(channelId);
     if (!channel) return res.status(404).json({ message: "Channel not found" });
 
     
-    if (!channel.isAdmin(userId) && !await isWorkspaceOwner(userId, channel.workspace)) {
+    if (!await canManage(channel, userId)) {
       return res.status(403).json({ message: "Only channel admins or workspace owners can remove members" });
     }
     // Default channels hold the whole workspace (new members are added, nobody leaves).
@@ -460,9 +542,14 @@ exports.removeChannelMember = async (req, res) => {
       return res.status(403).json({ message: "Cannot remove an admin. Demote them first." });
     }
 
+    if (!isMember(channel.members, victimId)) {
+      return res.status(400).json({ message: "User is not a member of this channel" });
+    }
     channel.members = channel.members.filter(
-      (m) => m.user.toString() !== victimId.toString()
+      (m) => String(m.user?._id || m.user) !== String(victimId)
     );
+    // A removed member keeps no admin rights over the channel.
+    channel.admins = (channel.admins || []).filter((a) => String(a) !== String(victimId));
     await saveWithRetry(channel);
     // Gone from the channel: no live messages, no key copy.
     await require('../../modules/conversations/conversationRooms').evictFromChannel(req.app?.get("io"), channelId, victimId);
@@ -573,26 +660,44 @@ exports.updateChannel = async (req, res) => {
   try {
     const userId = req.user.sub;
     const channelId = req.params.id;
-    const { name, description, isPrivate } = req.body;
+    const { name, description, isPrivate } = req.body || {};
 
     const channel = await Channel.findById(channelId);
     if (!channel) return res.status(404).json({ message: "Channel not found" });
 
-    
-    if (String(channel.createdBy) !== String(userId)) {
-      return res.status(403).json({ message: "Only creator can update channel" });
+    // The creator (or anyone who manages the channel), while still active in the workspace.
+    const isCreator = String(channel.createdBy) === String(userId) && await activeRole(channel.workspace, userId);
+    if (!isCreator && !(await canManage(channel, userId))) {
+      return res.status(403).json({ message: "Only channel admins can update the channel" });
     }
 
-    if (name) channel.name = name;
-    if (description !== undefined) channel.description = description;
-    if (isPrivate !== undefined) channel.isPrivate = !!isPrivate;
+    if (name !== undefined) {
+      const checked = checkName(name);
+      if (checked.error) return res.status(400).json({ message: checked.error });
+      if (channel.isDefault && checked.value !== channel.name) return res.status(403).json({ message: "Cannot rename default channels" });
+      channel.name = checked.value;
+    }
+    const checkedDescription = checkDescription(description);
+    if (checkedDescription.error) return res.status(400).json({ message: checkedDescription.error });
+    if (checkedDescription.value !== undefined) channel.description = checkedDescription.value;
+    if (isPrivate !== undefined) {
+      if (typeof isPrivate !== 'boolean') return res.status(400).json({ message: "isPrivate must be true or false" });
+      if (channel.isDefault && isPrivate !== channel.isPrivate) return res.status(403).json({ message: "Cannot change privacy of default channels" });
+      setPrivacy(channel, isPrivate);
+    }
 
-    await saveWithRetry(channel);
+    try {
+      await saveWithRetry(channel);
+    } catch (saveErr) {
+      if (isDuplicateName(saveErr)) return res.status(409).json({ message: DUPLICATE_NAME });
+      throw saveErr;
+    }
 
     const workspaceId = channel.workspace;
     const payload = { channelId: channel._id, name: channel.name, description: channel.description, isPrivate: channel.isPrivate, workspaceId };
     const io = req.app?.get("io");
-    if (io) io.to(`workspace_${workspaceId}`).emit("channel-updated", payload);
+    // A private channel's name and description are for its members only.
+    if (io) io.to(channel.isPrivate ? `channel:${channel._id}` : `workspace_${workspaceId}`).emit("channel-updated", payload);
 
     return res.json({ channel: payload });
   } catch (err) {
@@ -603,34 +708,31 @@ exports.updateChannel = async (req, res) => {
 exports.getChannelMembers = async (req, res) => {
   try {
     const { id } = req.params;
-    const limit = Math.min(parseInt(req.query.limit) || 50, 200);
-    const offset = parseInt(req.query.offset) || 0;
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || 50, 1), 200);
+    const offset = Math.max(parseInt(req.query.offset) || 0, 0);
+    if (!mongoose.Types.ObjectId.isValid(String(id))) return res.status(404).json({ message: "Channel not found" });
 
-    const channel = await Channel.findById(id).lean();
-
-    if (!channel) {
+    const channel = await Channel.findById(id).select('workspace isPrivate isDefault members admins').lean();
+    if (!channel || !(await canSeeChannel(channel, req.user.sub))) {
       return res.status(404).json({ message: "Channel not found" });
     }
-    await hydrate(channel, { 'members.user': { type: 'user', fields: ['username', 'profilePicture', 'email'] } });
 
-    
-    const allMembers = channel.members.filter(m => m.user).map(m => {
-      const isAdmin = channel.admins.some(adminId => adminId.toString() === m.user._id.toString());
-      return {
+    // Hydrate only the requested page: big channels hold thousands of members.
+    const rows = (channel.members || []).filter(m => m.user);
+    const total = rows.length;
+    const page = rows.slice(offset, offset + limit);
+    await hydrate(page, { user: { type: 'user', fields: ['username', 'profilePicture', 'email'] } });
+    const admins = new Set((channel.admins || []).map(String));
+
+    return res.json({
+      members: page.filter(m => m.user?._id).map(m => ({
         _id: m.user._id,
         username: m.user.username,
         email: m.user.email,
         profilePicture: m.user.profilePicture,
         joinedAt: m.joinedAt,
-        isAdmin
-      };
-    });
-
-    const total = allMembers.length;
-    const page = allMembers.slice(offset, offset + limit);
-
-    return res.json({
-      members: page,
+        isAdmin: admins.has(String(m.user._id)),
+      })),
       total,
       limit,
       offset,
@@ -771,7 +873,7 @@ exports.assignAdmin = async (req, res) => {
     }
 
     
-    if (!channel.isAdmin(userId) && !await isWorkspaceOwner(userId, channel.workspace)) {
+    if (!await canManage(channel, userId)) {
       return res.status(403).json({ message: "Only channel admins or workspace owners can assign admins" });
     }
 
@@ -860,7 +962,7 @@ exports.deleteChannel = async (req, res) => {
     }
 
     
-    if (!channel.isAdmin(userId) && !await isWorkspaceOwner(userId, channel.workspace)) {
+    if (!await canManage(channel, userId)) {
       return res.status(403).json({ message: "Only channel admins or workspace owners can delete channels" });
     }
 
@@ -909,6 +1011,9 @@ exports.getChannelDetails = async (req, res) => {
     if (!channel) {
       return res.status(404).json({ message: "Channel not found" });
     }
+    if (!(await activeRole(channel.workspace, userId))) {
+      return forbidden(res, "You are not a member of this channel");
+    }
     const CARD = { type: 'user', fields: ['username', 'profilePicture', 'email'] };
     await hydrate(channel, { createdBy: CARD, 'members.user': CARD, admins: CARD });
     channel.members = channel.members.filter(m => m.user);
@@ -953,7 +1058,13 @@ exports.updateChannelInfo = async (req, res) => {
   try {
     const userId = req.user.sub;
     const channelId = req.params.id;
-    const { name, description } = req.body;
+    const { name, description } = req.body || {};
+    if (name !== undefined && name !== null && name !== '') {
+      const checked = checkName(name);
+      if (checked.error) return res.status(400).json({ message: checked.error });
+    }
+    const checkedDescription = checkDescription(description);
+    if (checkedDescription.error) return res.status(400).json({ message: checkedDescription.error });
 
     const channel = await Channel.findById(channelId);
     if (!channel) {
@@ -961,12 +1072,12 @@ exports.updateChannelInfo = async (req, res) => {
     }
 
     
-    if (!channel.isAdmin(userId) && !await isWorkspaceOwner(userId, channel.workspace)) {
+    if (!await canManage(channel, userId)) {
       return res.status(403).json({ message: "Only channel admins or workspace owners can update channel info" });
     }
 
     
-    if (channel.isDefault && name && name !== channel.name) {
+    if (channel.isDefault && typeof name === 'string' && name.trim() && name.trim().toLowerCase() !== channel.name) {
       return res.status(403).json({ message: "Cannot rename default channels" });
     }
 
@@ -977,11 +1088,16 @@ exports.updateChannelInfo = async (req, res) => {
     if (name && name.trim()) {
       channel.name = name.trim().toLowerCase();
     }
-    if (description !== undefined) {
-      channel.description = description;
+    if (checkedDescription.value !== undefined) {
+      channel.description = checkedDescription.value;
     }
 
-    await saveWithRetry(channel);
+    try {
+      await saveWithRetry(channel);
+    } catch (saveErr) {
+      if (isDuplicateName(saveErr)) return res.status(409).json({ message: DUPLICATE_NAME });
+      throw saveErr;
+    }
 
     const io = req.app?.get("io");
     const user = await identity.users.findById(userId);
@@ -1006,7 +1122,7 @@ exports.updateChannelInfo = async (req, res) => {
     }
 
     
-    if (description !== undefined && description !== oldDesc) {
+    if (checkedDescription.value !== undefined && checkedDescription.value !== oldDesc) {
       const systemMsg = await Message.create({
         channel: channelId,
         workspace: channel.workspace,
@@ -1017,7 +1133,7 @@ exports.updateChannelInfo = async (req, res) => {
           userId,
           userName: user?.username || 'Admin',
           oldDesc,
-          newDesc: description,
+          newDesc: checkedDescription.value,
           channelId,
         },
       });
@@ -1062,7 +1178,7 @@ exports.demoteAdmin = async (req, res) => {
     }
 
     
-    if (!channel.isAdmin(userId) && !await isWorkspaceOwner(userId, channel.workspace)) {
+    if (!await canManage(channel, userId)) {
       return res.status(403).json({ message: "Only channel admins or workspace owners can demote admins" });
     }
 
@@ -1156,7 +1272,7 @@ exports.removeMember = async (req, res) => {
     }
 
     
-    if (!channel.isAdmin(userId) && !await isWorkspaceOwner(userId, channel.workspace)) {
+    if (!await canManage(channel, userId)) {
       return res.status(403).json({ message: "Only admins can remove members" });
     }
     // Default channels hold the whole workspace (new members are added, nobody leaves).
@@ -1255,7 +1371,10 @@ exports.toggleChannelPrivacy = async (req, res) => {
   try {
     const userId = req.user.sub;
     const channelId = req.params.id;
-    const { isPrivate } = req.body;
+    const { isPrivate } = req.body || {};
+    if (typeof isPrivate !== 'boolean') {
+      return res.status(400).json({ message: "isPrivate (true or false) is required" });
+    }
 
     const channel = await Channel.findById(channelId);
     if (!channel) {
@@ -1264,7 +1383,7 @@ exports.toggleChannelPrivacy = async (req, res) => {
 
     
     
-    if (!channel.isAdmin(userId) && !await isWorkspaceOwner(userId, channel.workspace)) {
+    if (!await canManage(channel, userId)) {
       return res.status(403).json({ message: "Only channel admins or workspace owners can change channel privacy" });
     }
 
@@ -1274,7 +1393,10 @@ exports.toggleChannelPrivacy = async (req, res) => {
     }
 
     const oldPrivacy = channel.isPrivate;
-    channel.isPrivate = isPrivate;
+    if (oldPrivacy === isPrivate) {
+      return res.json({ message: `Channel is already ${isPrivate ? 'Private' : 'Public'}`, channel: { id: channel._id, name: channel.name, isPrivate } });
+    }
+    setPrivacy(channel, isPrivate);
     await saveWithRetry(channel);
 
     
@@ -1328,7 +1450,7 @@ exports.clearChannelMessages = async (req, res) => {
 
     
     
-    if (!channel.isAdmin(userId) && !await isWorkspaceOwner(userId, channel.workspace)) {
+    if (!await canManage(channel, userId)) {
       return res.status(403).json({ message: "Only channel admins or workspace owners can clear channel messages" });
     }
 
@@ -1508,20 +1630,15 @@ exports.addTab = async (req, res) => {
   try {
     const userId = req.user.sub;
     const channelId = req.params.id;
-    const { name, type = "canvas", content = "", coverColor = "#6366F1", emoji = "📄" } = req.body;
+    const { name, type = "canvas", content = "", coverColor = "#6366F1", emoji = "📄" } = req.body || {};
 
-    if (!name) return res.status(400).json({ message: "Tab name is required" });
+    const invalid = checkTabFields({ name, type, content, coverColor, emoji }, { requireName: true });
+    if (invalid) return res.status(400).json({ message: invalid });
 
     const channel = await Channel.findById(channelId);
     if (!channel) return res.status(404).json({ message: "Channel not found" });
 
-    
-    const isMember = channel.members.some(m => {
-      const memberId = m.user ? m.user.toString() : m.toString();
-      return memberId === userId.toString();
-    });
-
-    if (!isMember) {
+    if (!isMember(channel.members, userId) || !(await activeRole(channel.workspace, userId))) {
       return res.status(403).json({ message: "Not a member of this channel" });
     }
 
@@ -1531,7 +1648,7 @@ exports.addTab = async (req, res) => {
     }
 
     const newTab = {
-      name,
+      name: name.trim(),
       type,
       content,
       coverColor,
@@ -1567,7 +1684,9 @@ exports.updateTab = async (req, res) => {
   try {
     const userId = req.user.sub;
     const { id: channelId, tabId } = req.params;
-    const { name, content, drawingData, emoji, coverColor, wordCount } = req.body;
+    const { name, content, drawingData, emoji, coverColor, wordCount } = req.body || {};
+    const invalid = checkTabFields({ name, content, drawingData, emoji, coverColor, wordCount });
+    if (invalid) return res.status(400).json({ message: invalid });
 
     const channel = await Channel.findById(channelId);
     if (!channel) return res.status(404).json({ message: "Channel not found" });
@@ -1575,17 +1694,11 @@ exports.updateTab = async (req, res) => {
     const tab = channel.tabs.id(tabId);
     if (!tab) return res.status(404).json({ message: "Tab not found" });
 
-    
-    const isMember = channel.members.some(m => {
-      const memberId = m.user ? m.user.toString() : m.toString();
-      return memberId === userId.toString();
-    });
-
-    if (!isMember) {
+    if (!isMember(channel.members, userId) || !(await activeRole(channel.workspace, userId))) {
       return res.status(403).json({ message: "Not a member of this channel" });
     }
 
-    if (name !== undefined) tab.name = name;
+    if (name !== undefined) tab.name = name.trim();
     if (content !== undefined) tab.content = content;
     if (drawingData !== undefined) tab.drawingData = drawingData;
     if (emoji !== undefined) tab.emoji = emoji;
@@ -1640,10 +1753,8 @@ exports.deleteTab = async (req, res) => {
     if (!tab) return res.status(404).json({ message: "Tab not found" });
 
     
-    const isAdmin = channel.isAdmin(userId);
-    const isCreator = String(tab.createdBy) === String(userId);
-
-    if (!isAdmin && !isCreator) {
+    const isCreator = String(tab.createdBy) === String(userId) && await activeRole(channel.workspace, userId);
+    if (!isCreator && !(await canManage(channel, userId))) {
       return res.status(403).json({ message: "Not authorized to delete this tab" });
     }
 
@@ -1670,16 +1781,10 @@ exports.getTabs = async (req, res) => {
     const userId = req.user.sub;
     const channelId = req.params.id;
 
-    const channel = await Channel.findById(channelId).select("tabs members isPrivate");
+    const channel = await Channel.findById(channelId).select("tabs members isPrivate isDefault workspace");
     if (!channel) return res.status(404).json({ message: "Channel not found" });
 
-    
-    const isMember = channel.members.some(m => {
-      const memberId = m.user ? m.user.toString() : m.toString();
-      return memberId === userId.toString();
-    });
-
-    if (!isMember && channel.isPrivate) {
+    if (!(await canSeeChannel(channel, userId))) {
       return res.status(403).json({ message: "Not authorized" });
     }
 

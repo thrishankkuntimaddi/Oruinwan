@@ -18,7 +18,8 @@ async function assertMember(workspaceId, userId) {
         throw Object.assign(new Error('Invalid workspaceId'), { statusCode: 400 });
     }
     const ws = await require('../../identity').workspaces.findById(workspaceId);
-    if (!ws || !ws.members.some(m => String(m.user) === String(userId) && m.status !== 'removed')) {
+    // Active members only: a suspended member is shut out too, as everywhere else.
+    if (!ws || !ws.members.some(m => String(m.user) === String(userId) && (m.status || 'active') === 'active')) {
         throw Object.assign(new Error('Not a member of this workspace'), { statusCode: 403 });
     }
 }
@@ -38,6 +39,74 @@ async function loadPage(pageId, userId, { lean = false } = {}) {
     return page;
 }
 
+const badInput = (message) => Object.assign(new Error(message), { statusCode: 400 });
+const MAX_TITLE = 300;
+const MAX_CONTENT = 500000;
+const MAX_TAGS = 30;
+const MAX_TAG = 40;
+const MAX_DEPTH = 50;
+
+/** Checked page fields from a request body (only those present unless `create`). */
+function pageFields(data = {}, { create = false } = {}) {
+    const out = {};
+    if (data.title !== undefined || create) {
+        const title = data.title === undefined || data.title === null ? 'Untitled Page' : data.title;
+        if (typeof title !== 'string') throw badInput('title must be text');
+        if (title.trim().length > MAX_TITLE) throw badInput(`title must be at most ${MAX_TITLE} characters`);
+        out.title = title.trim() || 'Untitled Page';
+    }
+    if (data.content !== undefined) {
+        const content = data.content === null ? '' : data.content;
+        if (typeof content !== 'string') throw badInput('content must be text');
+        if (content.length > MAX_CONTENT) throw badInput('This page is too long');
+        out.content = content;
+    }
+    if (data.tags !== undefined) {
+        const tags = data.tags === null ? [] : data.tags;
+        if (!Array.isArray(tags) || tags.some((t) => typeof t !== 'string')) throw badInput('tags must be a list of text');
+        const clean = [...new Set(tags.map((t) => t.trim().toLowerCase()).filter(Boolean))];
+        if (clean.length > MAX_TAGS || clean.some((t) => t.length > MAX_TAG)) throw badInput(`At most ${MAX_TAGS} tags of up to ${MAX_TAG} characters`);
+        out.tags = clean;
+    }
+    if (data.icon !== undefined) {
+        if (data.icon !== null && (typeof data.icon !== 'string' || data.icon.length > 16)) throw badInput('Invalid icon');
+        out.icon = data.icon || '📄';
+    }
+    if (data.isHandbook !== undefined) out.isHandbook = data.isHandbook === true;
+    for (const key of ['parentId', 'categoryId']) {
+        if (data[key] === undefined) continue;
+        if (data[key] === null || data[key] === '') { out[key] = null; continue; }
+        if (!mongoose.isValidObjectId(String(data[key]))) throw badInput(`Invalid ${key === 'parentId' ? 'parent page' : 'category'}`);
+        out[key] = String(data[key]);
+    }
+    return out;
+}
+
+/** A category must belong to the page's workspace. */
+async function assertCategory(categoryId, workspaceId) {
+    if (!categoryId) return;
+    const found = await KnowledgeCategory.findOne({ _id: categoryId, workspaceId }).select('_id').lean();
+    if (!found) throw badInput('Invalid category');
+}
+
+/** Moving `pageId` under `parentId` must not put it inside itself (A → B → A). */
+async function assertNoCycle(pageId, parentId) {
+    let current = parentId;
+    for (let depth = 0; current; depth += 1) {
+        if (String(current) === String(pageId)) throw badInput('A page cannot be moved inside itself');
+        if (depth >= MAX_DEPTH) throw badInput('Pages can be nested at most 50 deep');
+        const next = await KnowledgePage.findById(current).select('parentId').lean();
+        current = next?.parentId || null;
+    }
+}
+
+/** A page as clients get it after a write: without its version history (up to 50 old copies). */
+function withoutVersions(page) {
+    const obj = typeof page?.toObject === 'function' ? page.toObject() : { ...page };
+    delete obj.versions;
+    return obj;
+}
+
 /** A parent page must be a live page in the same workspace. */
 async function assertParent(parentId, workspaceId) {
     if (!parentId) return;
@@ -48,35 +117,52 @@ async function assertParent(parentId, workspaceId) {
 
 async function createPage(userId, workspaceId, data) {
     await assertMember(workspaceId, userId);
-    await assertParent(data.parentId, workspaceId);
+    const fields = pageFields(data, { create: true });
+    await assertParent(fields.parentId, workspaceId);
+    await assertCategory(fields.categoryId, workspaceId);
     const page = await KnowledgePage.create({
         workspaceId,
         createdBy: userId,
-        title: data.title || 'Untitled Page',
-        content: data.content || '',
-        parentId: data.parentId || null,
-        categoryId: data.categoryId || null,
-        tags: data.tags || [],
-        isHandbook: data.isHandbook || false,
-        icon: data.icon || '📄',
+        title: fields.title,
+        content: fields.content || '',
+        parentId: fields.parentId || null,
+        categoryId: fields.categoryId || null,
+        tags: fields.tags || [],
+        isHandbook: fields.isHandbook || false,
+        icon: fields.icon || '📄',
     });
     // Users live in PostgreSQL: attach the creator with hydrate instead of populate.
     const out = await hydrate(page.toObject(), { createdBy: CREATOR });
     return { page: out };
 }
 
+const LIST_CONTENT_CHARS = 1000;
+
 async function getPages(userId, workspaceId, filters = {}) {
     await assertMember(workspaceId, userId);
     const query = { workspaceId, isDeleted: false };
-    if (filters.parentId !== undefined) {
-        query.parentId = filters.parentId === 'root' ? null : filters.parentId;
+    if (filters.parentId !== undefined && filters.parentId !== '') {
+        if (filters.parentId !== 'root' && !mongoose.isValidObjectId(String(filters.parentId))) throw badInput('Invalid parentId');
+        query.parentId = filters.parentId === 'root' ? null : String(filters.parentId);
     }
     if (filters.isHandbook !== undefined) query.isHandbook = filters.isHandbook === 'true';
-    if (filters.categoryId) query.categoryId = filters.categoryId;
+    if (filters.categoryId) {
+        if (!mongoose.isValidObjectId(String(filters.categoryId))) throw badInput('Invalid categoryId');
+        query.categoryId = String(filters.categoryId);
+    }
 
+    // A list, not the pages: no version history (up to 50 copies of each page), and only
+    // the start of each page's content (enough for a preview line). GET /pages/:id has it all.
     const pages = await KnowledgePage.find(query)
+        .select('-versions')
         .sort({ createdAt: -1 })
         .lean();
+    for (const p of pages) {
+        if (typeof p.content === 'string' && p.content.length > LIST_CONTENT_CHARS) {
+            p.content = p.content.slice(0, LIST_CONTENT_CHARS);
+            p.contentTruncated = true;
+        }
+    }
     await hydrate(pages, { createdBy: CREATOR });
 
     return { pages };
@@ -90,26 +176,25 @@ async function getPage(userId, pageId) {
 
 async function updatePage(userId, pageId, updates) {
     const page = await loadPage(pageId, userId);
-    if (updates.parentId) {
-        if (String(updates.parentId) === String(page._id)) throw Object.assign(new Error('A page cannot be its own parent'), { statusCode: 400 });
-        await assertParent(updates.parentId, page.workspaceId);
+    const fields = pageFields(updates || {});
+    if (fields.parentId) {
+        if (String(fields.parentId) === String(page._id)) throw badInput('A page cannot be its own parent');
+        await assertParent(fields.parentId, page.workspaceId);
+        await assertNoCycle(page._id, fields.parentId);
     }
+    if (fields.categoryId) await assertCategory(fields.categoryId, page.workspaceId);
 
-    
-    if (updates.content !== undefined && updates.content !== page.content) {
+    if (fields.content !== undefined && fields.content !== page.content) {
         const snapshot = { content: page.content, savedBy: userId, savedAt: new Date() };
-        page.versions = [snapshot, ...page.versions].slice(0, 50);
+        page.versions = [snapshot, ...(page.versions || [])].slice(0, 50);
     }
 
-    const allowed = ['title', 'content', 'tags', 'parentId', 'categoryId', 'isHandbook', 'icon'];
-    allowed.forEach(key => {
-        if (updates[key] !== undefined) page[key] = updates[key];
-    });
+    Object.assign(page, fields);
 
     await page.save();
     // Keep an open live editor (and its stored Yjs state) in step with this write.
-    if (updates.content !== undefined) await collab().contentChanged('knowledge', page._id, page.content, { workspaceId: String(page.workspaceId) });
-    return { page };
+    if (fields.content !== undefined) await collab().contentChanged('knowledge', page._id, page.content, { workspaceId: String(page.workspaceId) });
+    return { page: withoutVersions(page) };
 }
 
 async function deletePage(userId, pageId) {

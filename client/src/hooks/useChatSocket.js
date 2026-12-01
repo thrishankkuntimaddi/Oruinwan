@@ -10,7 +10,6 @@ export function useChatSocket(conversationId, conversationType, eventHandler) {
     const { encryptionReady } = useAuth(); 
     const eventHandlerRef = useRef(eventHandler); 
     
-    const lastEventHashRef = useRef(new Set()); 
     const wasDisconnectedRef = useRef(false);  
 
     

@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Flag, Plus, Pencil, Trash2, ChevronDown, ChevronRight, X, Calendar } from 'lucide-react';
 import { Dialog, Confirm, Btn, IconBtn, Field, EmptyState, LoadingState, ErrorState, Meter, Chip } from '../ui/page';
 import { useToast } from '../../contexts/ToastContext';
+import { useTasks } from '../../contexts/TasksContext';
 import { toDateInput } from '../../utils/taskMeta';
 import { StatusBadge, fmtDate, FONT } from './taskUi';
 import { MILESTONE_STATUSES, milestoneStatusMeta, milestoneProgress } from './useTaskPlanning';
@@ -71,7 +72,14 @@ function MilestoneCard({ milestone, tasks, candidates, onOpenTask, onLink, canLi
     const [open, setOpen] = useState(false);
     const [pick, setPick] = useState('');
     const [busy, setBusy] = useState(false);
-    const progress = milestoneProgress(milestone, tasks);
+    const tasksCtx = useTasks();
+    const partial = !!tasksCtx?.hasMoreTasks;
+    const fetchMatching = tasksCtx?.searchAllTasks;
+    const progress = milestoneProgress(milestone, tasks, partial);
+    // Opening a milestone while only some tasks are loaded fetches the rest of its tasks.
+    useEffect(() => {
+        if (open && partial && fetchMatching) fetchMatching({ milestoneId: milestone.id || milestone._id });
+    }, [open, partial, fetchMatching, milestone.id, milestone._id]);
     const meta = milestoneStatusMeta(milestone.status);
     const overdue = milestone.dueDate && milestone.status !== 'completed' && toDateInput(milestone.dueDate) < toDateInput(new Date());
     const link = async (taskId, milestoneId) => {

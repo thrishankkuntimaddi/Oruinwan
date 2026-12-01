@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, FileText, Hash, Search, UserPlus } from 'lucide-react';
 import { nav } from '../../app/nav.js';
 import { api, useSession } from '../../data/session.js';
-import { useAgents, useChannels, useDirectory, useDms, useMembers, useNotes, useNotifications, useTasks } from '../../data/hooks.js';
+import { useAgents, useChannels, useDirectory, useDms, useMembers, useNotes, useNotifications, useSearchAllTasks, useTasks } from '../../data/hooks.js';
 import { invalidate, useQuery } from '../../data/query.js';
 import { useE2ee } from '../../data/e2ee.js';
 import { Avatar } from '../../ui/Avatar.jsx';
@@ -105,6 +105,8 @@ export function QuickSearch({ context = 'home', query, onClose }) {
   const [opening, setOpening] = useState(null);
   const q = query.trim();
   const debounced = useDebounced(q);
+  // Tasks not loaded yet (big workspaces load them a page at a time) are searched on the server.
+  useSearchAllTasks(wants('tasks') ? debounced : '');
 
   const wantMessages = wants('messages') && debounced.length >= 2 && e2ee === 'ready' && api().searchMessages;
   const messages = useQuery(wantMessages && `qsearch:${ws}:${debounced.toLowerCase()}`, () => {

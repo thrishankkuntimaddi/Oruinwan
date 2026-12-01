@@ -11,12 +11,6 @@ const headerStyle = {
     justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)',
     background: 'var(--bg-hover)',
 };
-const inp = {
-    width: '100%', padding: '8px 12px', fontSize: '13px', background: 'var(--bg-hover)',
-    border: '1px solid var(--border-default)', color: 'var(--text-primary)', outline: 'none',
-    boxSizing: 'border-box', fontFamily: 'Inter,system-ui,sans-serif',
-    resize: 'vertical', lineHeight: 1.6,
-};
 
 const HelpShortcutsView = ({ onBack }) => (
     <div style={panelStyle}>

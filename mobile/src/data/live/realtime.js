@@ -3,7 +3,7 @@
 import { io } from 'socket.io-client';
 import { clearUnreadLocally } from '../unread.js';
 import { emit } from '../../lib/bus.js';
-import { accessToken, refreshSession } from './http.js';
+import { accessToken, deviceId, refreshSession } from './http.js';
 import { NOTIFICATION_EVENTS, applyNotificationEvent } from './notificationLive.js';
 
 let socket = null;
@@ -46,7 +46,8 @@ export function connectRealtime(base) {
   disconnectRealtime();
   socket = io(base, {
     transports: ['websocket'],
-    auth: (cb) => cb({ token: accessToken() }),
+    // deviceId: revoking this device under Devices drops this connection too.
+    auth: (cb) => cb({ token: accessToken(), deviceId: deviceId() }),
     reconnection: true,
     reconnectionDelay: 1500,
     reconnectionDelayMax: 10000,

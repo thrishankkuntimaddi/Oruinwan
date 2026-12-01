@@ -73,18 +73,12 @@ const OUTSIDER = '64b0000000000000000000c1';
 const CHANNEL = '64b0000000000000000000d1';
 const TASK_ID = '64b0000000000000000000e1';
 
-const workspaceDoc = {
-  _id: WS, name: 'Acme', isActive: true, isArchived: false,
-  members: [{ user: OWNER, role: 'owner', status: 'active' }, { user: MEMBER, role: 'member', status: 'active' }],
-};
-
 let store; // type -> integration doc
 beforeEach(() => {
   store = {};
   ghService.clearCache();
   review.resetLimits();
   zoomClient.clearTokens();
-  const chain = (value) => ({ lean: async () => value, select: () => ({ lean: async () => value }) });
   jest.spyOn(Integration, 'findOne').mockImplementation((q) => ({ lean: async () => (String(q.workspaceId) === WS ? store[q.type] || null : null) }));
   jest.spyOn(Integration, 'findOneAndUpdate').mockImplementation((q, update) => ({
     lean: async () => {

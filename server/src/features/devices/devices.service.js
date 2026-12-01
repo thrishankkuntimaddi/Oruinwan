@@ -155,6 +155,9 @@ async function revokeDevice(userId, deviceId, current = {}, overrides) {
   const keep = pushTokens.filter((p) => p.deviceId !== deviceId);
   if (keep.length !== pushTokens.length) await d.users.update(userId, { deviceTokens: keep });
 
+  // Live connections of this device stop receiving messages now, not when its access token expires.
+  require('../../socket/socketAuth').disconnectDevice(userId, deviceId);
+
   const { userAgent: _ua, ...rest } = device;
   return {
     device: { ...rest, revoked: true },

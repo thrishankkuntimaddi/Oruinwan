@@ -117,4 +117,21 @@ describe('notificationService.create', () => {
         expect(out).toHaveLength(2);
         expect(Notification.create).toHaveBeenCalledTimes(2);
     });
+
+    it('createMany reaches a big channel a bounded number at a time', async () => {
+        const ids = Array.from({ length: 300 }, (_, i) => `m${i}`);
+        identity.workspaces.findById.mockResolvedValue({ _id: WS, members: ids.map(user => ({ user, status: 'active' })) });
+        let inFlight = 0;
+        let peak = 0;
+        Notification.create.mockImplementation(async (doc) => {
+            inFlight += 1;
+            peak = Math.max(peak, inFlight);
+            await new Promise((r) => setImmediate(r));
+            inFlight -= 1;
+            return { ...doc, _id: `n-${doc.recipient}`, toObject: () => ({ ...doc }) };
+        });
+        const out = await notificationService.memberJoined(fakeIo(), { newUserId: 'x', newUsername: 'new', workspaceId: WS, recipientIds: ids });
+        expect(out).toHaveLength(300);
+        expect(peak).toBeLessThanOrEqual(25);
+    });
 });

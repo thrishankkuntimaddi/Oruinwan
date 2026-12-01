@@ -214,3 +214,71 @@ describe('socket rooms follow the conversation rule', () => {
     expect(DMSession.find).toHaveBeenCalledWith(expect.objectContaining({ workspace: { $in: [] } }));
   });
 });
+
+describe('live page and file rooms need an active membership', () => {
+  jest.mock('../../features/knowledge/KnowledgePage', () => ({ findById: jest.fn() }));
+  jest.mock('../../features/files/WorkspaceFile', () => ({ findById: jest.fn() }));
+  const KnowledgePage = require('../../features/knowledge/KnowledgePage');
+  const WorkspaceFile = require('../../features/files/WorkspaceFile');
+  const PAGE = oid('2');
+  const FILE = oid('3');
+  let handlers, socket;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    Channel.find.mockReturnValue(q([]));
+    DMSession.find.mockReturnValue(q([]));
+    KnowledgePage.findById.mockReturnValue(q({ _id: PAGE, workspaceId: WS, isDeleted: false }));
+    WorkspaceFile.findById.mockReturnValue(q({ _id: FILE, workspaceId: WS }));
+    ({ socket, handlers } = makeSocket(USER));
+    await registerChatHandlers(makeIo().io, socket);
+  });
+
+  it('joins for an active member', async () => {
+    identity.workspaces.findById.mockResolvedValue(activeIn(USER));
+    await handlers['knowledge:join']({ pageId: PAGE });
+    await handlers['file:join']({ fileId: FILE });
+    expect(socket.join).toHaveBeenCalledWith(`knowledge:${PAGE}`);
+    expect(socket.join).toHaveBeenCalledWith(`file:${FILE}`);
+  });
+
+  it.each(['suspended', 'removed'])('refuses a %s member', async (status) => {
+    identity.workspaces.findById.mockResolvedValue({ _id: WS, members: [{ user: USER, status }] });
+    await handlers['knowledge:join']({ pageId: PAGE });
+    await handlers['file:join']({ fileId: FILE });
+    expect(socket.join).not.toHaveBeenCalledWith(`knowledge:${PAGE}`);
+    expect(socket.join).not.toHaveBeenCalledWith(`file:${FILE}`);
+  });
+
+  it('refuses a deleted page', async () => {
+    identity.workspaces.findById.mockResolvedValue(activeIn(USER));
+    KnowledgePage.findById.mockReturnValue(q({ _id: PAGE, workspaceId: WS, isDeleted: true }));
+    await handlers['knowledge:join']({ pageId: PAGE });
+    expect(socket.join).not.toHaveBeenCalledWith(`knowledge:${PAGE}`);
+  });
+
+  it('a restricted file\'s room is only for its owner, the people it is shared with and admins', async () => {
+    const OTHER = '64b0000000000000000000f9';
+    const restricted = (permissions) => q({ _id: FILE, workspaceId: WS, access: 'restricted', createdBy: OTHER, permissions });
+    identity.workspaces.findById.mockResolvedValue(activeIn(USER, OTHER));
+    WorkspaceFile.findById.mockReturnValue(restricted([]));
+    await handlers['file:join']({ fileId: FILE });
+    expect(socket.join).not.toHaveBeenCalledWith(`file:${FILE}`);
+
+    WorkspaceFile.findById.mockReturnValue(restricted([{ user: USER, role: 'view' }]));
+    await handlers['file:join']({ fileId: FILE });
+    expect(socket.join).toHaveBeenCalledWith(`file:${FILE}`);
+
+    socket.join.mockClear();
+    identity.workspaces.findById.mockResolvedValue({ _id: WS, members: [{ user: USER, status: 'active', role: 'admin' }] });
+    WorkspaceFile.findById.mockReturnValue(restricted([]));
+    await handlers['file:join']({ fileId: FILE });
+    expect(socket.join).toHaveBeenCalledWith(`file:${FILE}`);
+  });
+
+  it('leaving a room you are not in announces nothing', () => {
+    handlers['file:leave']({ fileId: FILE });
+    handlers['knowledge:leave']();
+    expect(socket.to).not.toHaveBeenCalled();
+  });
+});

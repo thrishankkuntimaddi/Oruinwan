@@ -252,6 +252,9 @@ TaskSchema.index({ createdBy: 1 });
 TaskSchema.index({ parentTask: 1 });
 TaskSchema.index({ epic: 1 });
 TaskSchema.index({ type: 1, workspace: 1 });
+// Ticket lookups: by key ("ENG-42") and by label within a workspace.
+TaskSchema.index({ workspace: 1, issueKey: 1 });
+TaskSchema.index({ workspace: 1, labels: 1 });
 TaskSchema.index({ dueDate: 1, status: 1 });
 TaskSchema.index({ project: 1 });
 TaskSchema.index({ workspace: 1, 'externalLinks.url': 1 }, { sparse: true });

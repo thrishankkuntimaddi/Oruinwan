@@ -121,6 +121,14 @@ const MessagesPanel = ({ title, isMobile = false }) => {
         if (idsToReloadFor(missing, triedMissingRef.current).length) setReloadKey(k => k + 1);
     }, [conversationUnread, contacts, isLoading, workspaceId]);
 
+    // After a load: decrypt the previews and seed unread counts, with whatever those helpers are now.
+
+    const afterLoad = useRef(null);
+    afterLoad.current = ((formatted) => {
+        decryptPreviews(formatted);
+        seedConversationUnread?.('dm', formatted.map(c => ({ id: c.id, unread: c.unread })));
+    });
+
     useEffect(() => {
         const loadDMs = async () => {
             if (!workspaceId) return;
@@ -153,8 +161,7 @@ const MessagesPanel = ({ title, isMobile = false }) => {
                 // Newest conversation first (DMs and groups alike), like the phone app.
                 formatted.sort((a, b) => (Date.parse(b.lastAt || 0) || 0) - (Date.parse(a.lastAt || 0) || 0));
                 setContacts(formatted);
-                decryptPreviews(formatted);
-                seedConversationUnread?.('dm', formatted.map(c => ({ id: c.id, unread: c.unread })));
+                afterLoad.current(formatted);
             } catch (err) {
                 logger.error("Failed to load DMs:", err);
             } finally {

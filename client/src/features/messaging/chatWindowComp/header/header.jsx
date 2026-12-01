@@ -43,7 +43,6 @@ export default function Header({
   selectMode,
   setSelectMode,
   selectedCount,
-  onDeleteSelected,
   setShowContactInfo,
   setShowChannelManagement,
   muted,

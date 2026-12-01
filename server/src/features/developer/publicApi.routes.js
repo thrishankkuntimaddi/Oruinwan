@@ -14,7 +14,7 @@ const { isValidId } = require('../../shared/utils/workspaceAccess');
  *   GET  /messages   messages:read   channel message metadata only (content is E2EE)
  *   GET  /tasks      tasks:read
  *   POST /tasks      tasks:write     created as the key's creator (must still be a member)
- *   GET  /files      files:read      non-deleted workspace files
+ *   GET  /files      files:read      non-deleted workspace files (restricted files left out)
  *   GET  /users      users:read      active members
  *   GET  /channels   channels:read   non-private, non-archived channels
  *   GET  /me         (any scope)     the key itself: workspace, scopes, owning app
@@ -229,7 +229,9 @@ router.get('/files', requireScope('files:read'), async (req, res) => {
     const WorkspaceFile = require('../files/WorkspaceFile');
     const limit = parseLimit(req.query.limit);
 
-    const files = await WorkspaceFile.find({ workspaceId: req.workspaceId, isDeleted: { $ne: true } })
+    // Restricted files are for their owner, the people they are shared with and workspace
+    // admins, not for apps: an app installed in the workspace sees ordinary files only.
+    const files = await WorkspaceFile.find({ workspaceId: req.workspaceId, isDeleted: { $ne: true }, access: { $ne: 'restricted' } })
       .sort({ createdAt: -1 })
       .limit(limit)
       .select('name mimeType size url folderId createdAt')

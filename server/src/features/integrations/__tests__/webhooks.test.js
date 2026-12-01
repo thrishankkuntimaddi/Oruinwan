@@ -40,7 +40,7 @@ let store;
 beforeEach(() => {
   store = [{ _id: HOOK, workspaceId: WS, event: 'task.created', url: 'https://example.com/h', secret: 's3cret', isActive: true }];
   jest.spyOn(Webhook, 'find').mockImplementation(() => ({
-    select: () => ({ sort: () => ({ lean: async () => store.map(({ secret, ...h }) => h) }) }),
+    select: () => ({ sort: () => ({ lean: async () => store.map(({ secret: _secret, ...h }) => h) }) }),
   }));
   jest.spyOn(Webhook, 'findById').mockImplementation((id) => ({ lean: async () => store.find(h => h._id === String(id)) || null }));
   jest.spyOn(Webhook, 'create').mockImplementation(async (doc) => {
@@ -51,7 +51,7 @@ beforeEach(() => {
   jest.spyOn(Webhook, 'findByIdAndUpdate').mockImplementation((id, upd) => {
     const h = store.find(x => x._id === String(id));
     Object.assign(h, upd);
-    return { select: () => ({ lean: async () => { const { secret, ...rest } = h; return rest; } }) };
+    return { select: () => ({ lean: async () => { const { secret: _secret, ...rest } = h; return rest; } }) };
   });
   jest.spyOn(Webhook, 'deleteOne').mockImplementation(async () => ({ deletedCount: 1 }));
 });

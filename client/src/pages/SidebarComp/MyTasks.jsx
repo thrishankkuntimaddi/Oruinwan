@@ -19,7 +19,7 @@ import TaskTemplatesDialog from '../../components/tasksComp/TaskTemplatesDialog'
 import { RepeatBadge } from '../../components/tasksComp/RepeatPicker';
 import { useMilestones, templateToTaskDraft } from '../../components/tasksComp/useTaskPlanning';
 import {
-  StatusBadge, PriorityTag, IssueTypeIcon, AvatarStack, fmtDate, isOverdue, tint, FONT,
+  StatusBadge, PriorityTag, IssueTypeIcon, ISSUE_TYPES, AvatarStack, fmtDate, isOverdue, tint, FONT,
 } from '../../components/tasksComp/taskUi';
 import { useTasks } from '../../contexts/TasksContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -60,13 +60,16 @@ const VIEW_BY_KEY = Object.fromEntries(VIEWS.filter(Boolean).map((v) => [v.key, 
 
 /**
  * Tasks of one view. `withClosed` keeps done tasks (board/sprint need the Done
- * column); lists and sidebar counts use the same function without it.
+ * column); lists and sidebar counts use the same function without it. `anyStatus`
+ * (while searching) keeps every status, so a search by key or title finds a ticket
+ * even when it is done or cancelled.
  */
-function tasksForView(tasks, viewKey, me, { withClosed = false } = {}) {
+export function tasksForView(tasks, viewKey, me, { withClosed = false, anyStatus = false } = {}) {
   const view = VIEW_BY_KEY[viewKey] || VIEW_BY_KEY['all-tasks'];
   if (view.trash) return tasks.filter((t) => t.deleted);
   const inScope = tasks.filter((t) => !t.deleted && !t.isSubtask && view.scope(t, me));
   if (view.closed) return inScope.filter((t) => isClosed(t.status));
+  if (anyStatus) return inScope;
   return withClosed ? inScope.filter((t) => t.status !== 'cancelled') : inScope.filter((t) => !isClosed(t.status));
 }
 
@@ -99,6 +102,7 @@ export function viewModeFromSearch(search, { planning = true } = {}) {
 }
 
 const channelKey = (t) => t.channel?.id || 'none';
+const TYPE_FILTERS = ['task', 'bug', 'epic'];
 
 function ListRow({ task, view, selected, can, milestoneName, onOpen, onDelete, onRestore, onPurge, onTransferRequest, onTransferRespond }) {
   const done = task.status === 'done';
@@ -191,6 +195,7 @@ export default function MyTasks({ section, children }) {
   const {
     tasks, loading, refreshing, workspaceId, createTask, updateTask, patchTaskLocal, deleteTask, restoreTask,
     permanentlyDeleteTask, handleTransferResponse, requestTransfer, fetchTask,
+    hasMoreTasks, totalTasks, loadingMore, loadMoreTasks, searchAllTasks,
   } = useTasks();
   const { user } = useAuth();
   const { members, channels } = useContacts();
@@ -206,6 +211,7 @@ export default function MyTasks({ section, children }) {
   const [sortOrder, setSortOrder] = useState('priority');
   const [channelFilter, setChannelFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
   const [showModal, setShowModal] = useState(false);
   const [mobileShowList, setMobileShowList] = useState(reviewsMode);
   const [selectedId, setSelectedId] = useState(null);
@@ -248,9 +254,11 @@ export default function MyTasks({ section, children }) {
   const applyFilters = useCallback((list, { skipChannel = false } = {}) => {
     let out = list;
     const q = search.trim().toLowerCase();
-    if (q) out = out.filter((t) => t.title.toLowerCase().includes(q) || (t.description || '').toLowerCase().includes(q) || (t.issueKey || '').toLowerCase().includes(q));
+    if (q) out = out.filter((t) => t.title.toLowerCase().includes(q) || (t.description || '').toLowerCase().includes(q) || (t.issueKey || '').toLowerCase().includes(q)
+      || (t.labels || []).some((l) => l.toLowerCase().includes(q)));
     if (!skipChannel && channelFilter !== 'all') out = out.filter((t) => channelKey(t) === channelFilter);
     if (priorityFilter !== 'all') out = out.filter((t) => t.priority === priorityFilter);
+    if (typeFilter !== 'all') out = out.filter((t) => (t.issueType || 'task') === typeFilter);
     return [...out].sort((a, b) => {
       if (sortOrder === 'priority') return (PRIORITY_RANK[b.priority] || 0) - (PRIORITY_RANK[a.priority] || 0);
       if (sortOrder === 'dueDate') return new Date(a.dueDate || '2999-01-01') - new Date(b.dueDate || '2999-01-01');
@@ -258,10 +266,14 @@ export default function MyTasks({ section, children }) {
       if (sortOrder === 'a-z') return a.title.localeCompare(b.title);
       return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
     });
-  }, [search, channelFilter, priorityFilter, sortOrder]);
+  }, [search, channelFilter, priorityFilter, typeFilter, sortOrder]);
 
   const boardMode = viewMode === 'board' || viewMode === 'sprint';
-  const viewTasks = useMemo(() => tasksForView(tasks, activeView, currentUserId, { withClosed: boardMode }), [tasks, activeView, currentUserId, boardMode]);
+  const searching = search.trim().length > 0;
+  const viewTasks = useMemo(
+    () => tasksForView(tasks, activeView, currentUserId, { withClosed: boardMode, anyStatus: searching }),
+    [tasks, activeView, currentUserId, boardMode, searching],
+  );
   const shown = useMemo(() => applyFilters(viewTasks), [applyFilters, viewTasks]);
 
   // Channel sidebar counts follow the other filters (search/priority) but not the channel itself.
@@ -350,6 +362,20 @@ export default function MyTasks({ section, children }) {
   const openTaskTemplates = guardAction(taskBlock, () => setTemplatesOpen('use'));
 
   /* ── First load only: skeleton. Later refreshes happen silently. ── */
+  // Only some pages are loaded: a search or type filter also asks the server, so it
+  // finds tasks that are not loaded yet (they join the list).
+  const [searchingAll, setSearchingAll] = useState(false);
+  useEffect(() => {
+    if (!hasMoreTasks || (!search.trim() && typeFilter === 'all')) return undefined;
+    let live = true;
+    const timer = setTimeout(async () => {
+      setSearchingAll(true);
+      await searchAllTasks({ q: search, type: typeFilter });
+      if (live) setSearchingAll(false);
+    }, 300);
+    return () => { live = false; clearTimeout(timer); setSearchingAll(false); };
+  }, [search, typeFilter, hasMoreTasks, searchAllTasks]);
+
   if (loading && !reviewsMode) {
     return (
       <div className="tasks-ui" style={{ display: 'flex', height: '100%', overflow: 'hidden', background: 'var(--bg-base)' }}>
@@ -374,12 +400,13 @@ export default function MyTasks({ section, children }) {
   const createAndReveal = async (data) => {
     const created = await createTask(data);
     if (created?.length && applyFilters(created).length === 0) {
-      setSearch(''); setChannelFilter('all'); setPriorityFilter('all');
+      setSearch(''); setChannelFilter('all'); setPriorityFilter('all'); setTypeFilter('all');
     }
     return created;
   };
 
-  const filtered = Boolean(search || channelFilter !== 'all' || priorityFilter !== 'all');
+  const filtered = Boolean(search || channelFilter !== 'all' || priorityFilter !== 'all' || typeFilter !== 'all');
+
 
   return (
     <div className="tasks-ui" style={{ display: 'flex', height: '100%', overflow: 'hidden', background: 'var(--bg-base)', fontFamily: FONT }}>
@@ -493,7 +520,7 @@ export default function MyTasks({ section, children }) {
             <div className="gl-x-tasks-toolbar" role="toolbar" aria-label="Filter and view">
               <div className="gl-search">
                 <Search size={13} />
-                <input className="gl-input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tasks…" aria-label="Search tasks" style={{ paddingRight: search ? '28px' : undefined }} />
+                <input className="gl-input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search title, key or label…" aria-label="Search tasks" style={{ paddingRight: search ? '28px' : undefined }} />
                 {search && <button type="button" className="gl-icon-btn gl-x-xs" onClick={() => setSearch('')} aria-label="Clear search" style={{ position: 'absolute', right: '4px', top: '50%', transform: 'translateY(-50%)' }}><X size={12} /></button>}
               </div>
               <select className="gl-input" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} aria-label="Sort by">
@@ -502,6 +529,10 @@ export default function MyTasks({ section, children }) {
               <select className="gl-input" value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)} aria-label="Priority filter">
                 <option value="all">All priorities</option>
                 {PRIORITIES.map((p) => <option key={p} value={p}>{priorityLabel(p)}</option>)}
+              </select>
+              <select className="gl-input" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label="Type filter">
+                <option value="all">All types</option>
+                {TYPE_FILTERS.map((t) => <option key={t} value={t}>{ISSUE_TYPES[t].label}s</option>)}
               </select>
               <div className="gl-tabs gl-x-tabs-fit gl-x-vs" role="group" aria-label="Layout">
                 {viewModes.map(({ key, Icon, label }) => (
@@ -536,7 +567,7 @@ export default function MyTasks({ section, children }) {
                   title={view.trash ? 'Trash is empty' : filtered ? 'No matching tasks' : EMPTY[view.key]?.title || 'No tasks here'}
                   text={view.trash ? 'Tasks you delete appear here so you can restore them.' : filtered ? 'Try a different search or clear the filters.' : EMPTY[view.key]?.text}
                   action={filtered ? (
-                    <button type="button" className="gl-btn gl-btn--ghost" onClick={() => { setSearch(''); setChannelFilter('all'); setPriorityFilter('all'); }}>Clear filters</button>
+                    <button type="button" className="gl-btn gl-btn--ghost" onClick={() => { setSearch(''); setChannelFilter('all'); setPriorityFilter('all'); setTypeFilter('all'); }}>Clear filters</button>
                   ) : canCreate && (
                     <button type="button" className="gl-btn gl-btn--primary" onClick={openNewTask} {...blockedButtonProps(taskBlock)}>
                       <Plus size={13} strokeWidth={2.5} /> {view.key === 'assigned-tasks' ? 'Assign a task' : 'Create task'}
@@ -583,6 +614,17 @@ export default function MyTasks({ section, children }) {
               </div>
             )}
           </div>
+          {hasMoreTasks && !['workload', 'time'].includes(viewMode) && (
+            <div className="tasks-more" role="status" aria-live="polite"
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', flexWrap: 'wrap', padding: '8px 12px', borderTop: '1px solid var(--border-subtle)', fontSize: '12px', color: 'var(--text-muted)' }}>
+              <span>
+                {searchingAll ? 'Searching all tasks…' : `${tasks.length}${totalTasks != null ? ` of ${totalTasks}` : ''} tasks loaded`}
+              </span>
+              <button type="button" className="gl-btn gl-btn--ghost" onClick={loadMoreTasks} disabled={loadingMore} style={{ minHeight: '32px' }}>
+                {loadingMore ? 'Loading…' : 'Load more'}
+              </button>
+            </div>
+          )}
         </div>
 
         {selectedTask && (

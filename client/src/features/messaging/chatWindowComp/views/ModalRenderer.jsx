@@ -13,7 +13,6 @@ export default function ModalRenderer({ activeModal, onClose, modalProps }) {
     const {
         
         onCreate,
-        channelId,
 
         
         members,

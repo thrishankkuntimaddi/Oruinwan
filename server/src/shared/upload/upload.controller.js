@@ -1,4 +1,3 @@
-const logger = require('../../../utils/logger');
 const { sendError } = require('../utils/httpError');
 const { uploadNoteAttachment, getFileCategory, validateFileSize, FILE_SIZE_LIMITS } = require('../../../config/multer.config');
 const { uploadObject, deleteObject } = require('../../modules/uploads/upload.service');

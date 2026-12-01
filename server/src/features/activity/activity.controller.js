@@ -1,4 +1,5 @@
 'use strict';
+const { clampLimit } = require('../../shared/utils/clampLimit');
 const logger = require('../../../utils/logger');
 const { hydrate } = require('../../identity/hydrate');
 const ACTOR = { type: 'user', fields: ['username', 'profilePicture', 'profile'] };
@@ -41,7 +42,7 @@ exports.getFeed = async (req, res) => {
 
     const events = await ActivityEvent.find(query)
       .sort({ createdAt: -1 })
-      .limit(Math.min(Number(limit), 50))
+      .limit(clampLimit(limit, { def: 20, max: 50 }))
       .lean();
     await hydrate(events, { actor: ACTOR });
 
@@ -64,7 +65,7 @@ exports.getMyActivity = async (req, res) => {
 
     const events = await ActivityEvent.find(query)
       .sort({ createdAt: -1 })
-      .limit(Math.min(Number(limit), 50))
+      .limit(clampLimit(limit, { def: 20, max: 50 }))
       .lean();
     await hydrate(events, { actor: ACTOR });
 

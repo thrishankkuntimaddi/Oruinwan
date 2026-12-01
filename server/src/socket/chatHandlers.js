@@ -22,9 +22,10 @@ const sameId = (a, b) => a != null && b != null && String(a) === String(b);
 
 
 
+/** An ACTIVE member: a removed or suspended member must not join live rooms (page and file content). */
 function isWorkspaceMember(workspace, uid) {
   if (!workspace || !Array.isArray(workspace.members)) return false;
-  return workspace.members.some(m => sameId(extractMemberId(m), uid));
+  return workspace.members.some(m => sameId(extractMemberId(m), uid) && (m?.status || 'active') === 'active');
 }
 
 /**
@@ -75,8 +76,9 @@ module.exports = function registerChatHandlers(io, socket) {
   // Room restoration runs in the background. Nothing here may be awaited before
   // the socket.on(...) registrations below: events a client emits right after
   // connecting (chat:join, typing, votes) would otherwise arrive with no
-  // listener and be silently dropped.
-  (async () => {
+  // listener and be silently dropped. Presence waits on socket.data.roomsReady to know which
+  // conversations to announce to.
+  socket.data.roomsReady = (async () => {
     const joinedRooms = [];
 
     try {
@@ -182,7 +184,7 @@ module.exports = function registerChatHandlers(io, socket) {
     }
   });
 
-  socket.on("join-workspace", async ({ workspaceId }) => {
+  socket.on("join-workspace", async ({ workspaceId } = {}) => {
     try {
       if (!workspaceId) {
         logger.error("join-workspace: missing workspaceId");
@@ -418,8 +420,8 @@ module.exports = function registerChatHandlers(io, socket) {
     try {
       if (!pageId) return;
       const KnowledgePage = require("../features/knowledge/KnowledgePage");
-      const page = await KnowledgePage.findById(pageId).select("workspaceId").lean();
-      if (!page) return;
+      const page = await KnowledgePage.findById(pageId).select("workspaceId isDeleted").lean();
+      if (!page || page.isDeleted) return;
       const ws = await identity.workspaces.findById(page.workspaceId);
       if (!isWorkspaceMember(ws, userId)) return;
       socket.join(`knowledge:${pageId}`);
@@ -433,8 +435,9 @@ module.exports = function registerChatHandlers(io, socket) {
     }
   });
 
-  socket.on("knowledge:leave", ({ pageId }) => {
-    if (!pageId) return;
+  // A payload-less emit must not throw: a listener error is an uncaughtException (process exit).
+  socket.on("knowledge:leave", ({ pageId } = {}) => {
+    if (!pageId || !socket.rooms.has(`knowledge:${pageId}`)) return;
     socket.leave(`knowledge:${pageId}`);
     socket.to(`knowledge:${pageId}`).emit("knowledge:presence", {
       pageId,
@@ -457,10 +460,14 @@ module.exports = function registerChatHandlers(io, socket) {
     try {
       if (!fileId) return;
       const WorkspaceFile = require("../features/files/WorkspaceFile");
-      const file = await WorkspaceFile.findById(fileId).select("workspaceId").lean();
-      if (!file) return;
+      const file = await WorkspaceFile.findById(fileId).select("workspaceId createdBy permissions access isDeleted").lean();
+      if (!file || file.isDeleted) return;
       const ws = await identity.workspaces.findById(file.workspaceId);
       if (!isWorkspaceMember(ws, userId)) return;
+      // A restricted file's room (its updates, who is viewing) is only for those who may see it.
+      const me = ws.members.find((m) => sameId(extractMemberId(m), userId));
+      const isAdmin = me?.role === 'owner' || me?.role === 'admin';
+      if (!require("../features/files/files.service").canSee(file, userId, isAdmin)) return;
       socket.join(`file:${fileId}`);
       socket.to(`file:${fileId}`).emit("file:presence", {
         fileId,
@@ -472,8 +479,8 @@ module.exports = function registerChatHandlers(io, socket) {
     }
   });
 
-  socket.on("file:leave", ({ fileId }) => {
-    if (!fileId) return;
+  socket.on("file:leave", ({ fileId } = {}) => {
+    if (!fileId || !socket.rooms.has(`file:${fileId}`)) return;
     socket.leave(`file:${fileId}`);
     socket.to(`file:${fileId}`).emit("file:presence", {
       fileId,

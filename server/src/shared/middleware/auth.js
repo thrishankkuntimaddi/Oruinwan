@@ -99,9 +99,14 @@ module.exports = async function requireAuth(req, res, next) {
           return res.status(401).json({ message: "Refresh token expired", code: 'REFRESH_EXPIRED' });
         }
 
-        
+        // Same rule as POST /auth/refresh: a device signed out from Devices cannot mint tokens.
+        if (await require('../../features/devices/devices.service').isRequestDeviceRevoked(req, user._id)) {
+          return res.status(403).json({ message: 'Device has been revoked', code: 'DEVICE_REVOKED' });
+        }
+
+        // Same claims as generateAccessToken in auth.controller.
         const newAccess = jwt.sign(
-          { sub: user._id, roles: user.roles },
+          { sub: String(user._id), roles: user.roles, companyRole: user.companyRole || null },
           process.env.ACCESS_TOKEN_SECRET,
           { expiresIn: "15m" }
         );

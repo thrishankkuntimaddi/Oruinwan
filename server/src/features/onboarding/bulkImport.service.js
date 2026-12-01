@@ -95,8 +95,7 @@ function _parseFile(buffer) {
     }
 }
 
-function _validateRows(rows, requesterRole) {
-    const allowedRoles = ASSIGNABLE_ROLES[requesterRole] || [];
+function _validateRows(rows) {
     const errors = [];
     const validRows = [];
 
@@ -277,7 +276,7 @@ async function startBulkJob({ companyId, requesterRole, fileBuffer, invitedBy })
     }
 
     
-    const { validRows, errors: validationErrors } = _validateRows(rows, requesterRole);
+    const { validRows, errors: validationErrors } = _validateRows(rows);
 
     
     const seenEmails = new Set();

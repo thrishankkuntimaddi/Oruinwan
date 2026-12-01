@@ -1,5 +1,6 @@
 'use strict';
 
+const { clampLimit } = require('../../shared/utils/clampLimit');
 const { emitAboutMessage, messageAudience } = require('../conversations/conversationRooms');
 const Message = require('./message.model.js');
 const DMSession = require('../../../models/DMSession');
@@ -456,7 +457,10 @@ async function fanOutMessage(message, { channel, dm, workspace, sender, type, pa
     const mentionTargets = recipientIds
         .filter(id => mentionedSet.has(id) || (broadcastTo(id) && !mutedIds.has(id)));
     if (mentionTargets.length > 0) {
-        await Promise.allSettled(mentionTargets.map(userId => notificationService.mention(io, {
+        // An @channel in a big channel: load the member list once, notify a few at a time.
+        const members = mentionTargets.length > 1 ? await notificationService.activeMemberIds(workspace) : undefined;
+        if (members === null) return;
+        await notificationService.eachBounded(mentionTargets, userId => notificationService.mention(io, {
             mentionedUserId: userId,
             senderUsername,
             workspaceId: workspace,
@@ -465,7 +469,7 @@ async function fanOutMessage(message, { channel, dm, workspace, sender, type, pa
             snippet,
             preview,
             isEveryone: broadcastTo(userId) && !mentionedSet.has(userId),
-        })));
+        }, { members }));
     }
 }
 
@@ -532,7 +536,7 @@ async function fetchMessages(query, options = {}) {
             return { messages: [], hasMore: false, hasMoreNewer: false };
         }
 
-        const halfLimit = Math.floor(parseInt(limit) / 2);
+        const halfLimit = Math.floor(clampLimit(limit, { def: 50, max: 200 }) / 2);
 
         // Fetch older messages (fetch halfLimit + 1)
         const olderQuery = { ...finalQuery, _id: { $lt: anchorMsg._id } };
@@ -576,14 +580,14 @@ async function fetchMessages(query, options = {}) {
     } else if (after) {
         finalQuery._id = { $gt: after };
 
-        const fetchLimit = parseInt(limit) + 1;
+        const fetchLimit = clampLimit(limit, { def: 50, max: 200 }) + 1;
         const messages = await Message.find(finalQuery)
             .sort({ _id: 1 }) // oldest first (chronological order)
             .limit(fetchLimit)
             .populate('parentId')
             .populate('quotedMessageId');
 
-        const hasMoreNewer = messages.length > parseInt(limit);
+        const hasMoreNewer = messages.length > clampLimit(limit, { def: 50, max: 200 });
         if (hasMoreNewer) {
             messages.pop();
         }
@@ -609,7 +613,7 @@ async function fetchMessages(query, options = {}) {
             }
         }
 
-        const fetchLimit = parseInt(limit) + 1;
+        const fetchLimit = clampLimit(limit, { def: 50, max: 200 }) + 1;
 
         const messages = await Message.find(finalQuery)
             .sort({ _id: -1 })
@@ -617,7 +621,7 @@ async function fetchMessages(query, options = {}) {
             .populate('parentId')
             .populate('quotedMessageId');
 
-        const hasMore = messages.length > parseInt(limit);
+        const hasMore = messages.length > clampLimit(limit, { def: 50, max: 200 });
         if (hasMore) {
             messages.pop();
         }
@@ -1012,8 +1016,9 @@ async function editMessage(messageId, userId, { text, ciphertext, messageIv, key
         throw httpError(400, 'messageIv is required with ciphertext');
     }
 
-    // Still in the conversation (a removed member can't change what they wrote there).
-    const message = await messageInReach(messageId, userId);
+    // Still in the conversation (a removed member can't change what they wrote there), and
+    // allowed to write in it: after a block, old messages can't be rewritten into new ones.
+    const message = await messageInReach(messageId, userId, { forWrite: true });
 
     if (String(message.sender?._id || message.sender) !== userId.toString()) {
         throw httpError(403, 'Unauthorized: only the sender can edit this message');
@@ -1066,7 +1071,8 @@ async function editMessage(messageId, userId, { text, ciphertext, messageIv, key
  * editHistory first, so no version is ever lost.
  */
 async function restoreMessageVersion(messageId, userId, versionIndex, io) {
-    const message = await messageInReach(messageId, userId);
+    // Same rule as editing: a restore changes what the other side sees.
+    const message = await messageInReach(messageId, userId, { forWrite: true });
 
     const senderId = message.sender?._id || message.sender;
     if (String(senderId) !== String(userId)) {

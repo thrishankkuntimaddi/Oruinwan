@@ -29,7 +29,7 @@ import { indexConversation } from '../../../utils/localMessageIndex';
 import { useAuth } from '../../../contexts/AuthContext';
 import { mentionTextFor } from '@platform/people/mentions.js';
 
-export default function ThreadPanel({ parentMessage, channelId, conversationType = 'channel', conversationName = '', onClose, socket, currentUserId, showHeader = true, canOpenBeside = true, className = "", style = {}, members: membersProp = null, broadcastMentionsAllowed = true, agentId = null, slashContext = null }) {
+export default function ThreadPanel({ parentMessage, channelId, conversationType = 'channel', conversationName = '', onClose, socket, currentUserId, showHeader = true, canOpenBeside = true, style = {}, members: membersProp = null, broadcastMentionsAllowed = true, agentId = null, slashContext = null }) {
     const { showToast } = useToast();
 
     

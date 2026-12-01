@@ -77,10 +77,6 @@ async function summarizeDocument(text, opts = {}) {
 
     // ── Gemini call ───────────────────────────────────────────────────────────
     try {
-        const typeHint = type !== 'generic'
-            ? `This is a ${type} document.  `
-            : '';
-
         const { summary } = await gateway.summarize({ text: truncated, style: 'brief', title: title || (type !== 'generic' ? `${type} document` : '') }, sys(context));
 
         if (!noCache) _cacheSet(cKey, summary, ttlMs);

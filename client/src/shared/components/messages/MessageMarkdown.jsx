@@ -12,7 +12,7 @@ import { MentionChip } from '../../../features/profileCard/ProfileTrigger';
 // gave React new component types on every render, remounting code blocks (and
 // losing, for example, the output of a sandbox run).
 
-function MarkdownLink({ node, href, children, ...props }) {
+function MarkdownLink({ node: _node, href, children, ...props }) {
     const auth = useAuth?.();
     const mention = mentionFromHref(href);
     if (mention) {
@@ -39,7 +39,7 @@ function MarkdownLink({ node, href, children, ...props }) {
     );
 }
 
-function MarkdownCode({ node, className, children, ...props }) {
+function MarkdownCode({ node: _node, className, children, ...props }) {
     const match = /language-([\w+-]+)/.exec(className || '');
     const content = String(children).replace(/\n$/, '');
     if (!match && !content.includes('\n')) {
@@ -52,11 +52,11 @@ const COMPONENTS = {
     a: MarkdownLink,
     code: MarkdownCode,
     pre: ({ children }) => <>{children}</>,
-    ul: ({ node, ...props }) => <ul {...props} style={{ listStyleType: 'disc', paddingLeft: '18px', margin: '4px 0' }} />,
-    ol: ({ node, ...props }) => <ol {...props} style={{ listStyleType: 'decimal', paddingLeft: '18px', margin: '4px 0' }} />,
-    table: ({ node, ...props }) => <table {...props} style={{ borderCollapse: 'collapse', margin: '6px 0', fontSize: '13px' }} />,
-    th: ({ node, ...props }) => <th {...props} style={{ border: '1px solid var(--border-default)', padding: '4px 8px', textAlign: 'left', background: 'var(--bg-active)' }} />,
-    td: ({ node, ...props }) => <td {...props} style={{ border: '1px solid var(--border-default)', padding: '4px 8px' }} />,
+    ul: ({ node: _node, ...props }) => <ul {...props} style={{ listStyleType: 'disc', paddingLeft: '18px', margin: '4px 0' }} />,
+    ol: ({ node: _node, ...props }) => <ol {...props} style={{ listStyleType: 'decimal', paddingLeft: '18px', margin: '4px 0' }} />,
+    table: ({ node: _node, ...props }) => <table {...props} style={{ borderCollapse: 'collapse', margin: '6px 0', fontSize: '13px' }} />,
+    th: ({ node: _node, ...props }) => <th {...props} style={{ border: '1px solid var(--border-default)', padding: '4px 8px', textAlign: 'left', background: 'var(--bg-active)' }} />,
+    td: ({ node: _node, ...props }) => <td {...props} style={{ border: '1px solid var(--border-default)', padding: '4px 8px' }} />,
 };
 
 const REMARK_PLUGINS = [remarkGfm, remarkBreaks];

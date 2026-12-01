@@ -82,7 +82,7 @@ function ConversationStream({
                 scrollToEnd('instant');
             });
         }
-    }, [conversationId]);
+    }, [conversationId, scrollToEnd]);
 
     
     useEffect(() => {
@@ -115,7 +115,7 @@ function ConversationStream({
         }
 
         prevEventsLengthRef.current = currentLen;
-    }, [events]);
+    }, [events, scrollToEnd]);
 
     
     useEffect(() => {

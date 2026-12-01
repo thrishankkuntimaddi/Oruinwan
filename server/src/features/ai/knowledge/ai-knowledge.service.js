@@ -2,7 +2,6 @@
 
 const aiCore        = require('../ai-core.service');
 const { hydrate, userSelect } = require('../../../identity/hydrate');
-const Message       = require('../../../modules/messages/message.model');
 const KnowledgePage = require('../../knowledge/KnowledgePage');
 const ScheduledMeeting = require('../../../models/ScheduledMeeting');
 
@@ -10,10 +9,21 @@ const ScheduledMeeting = require('../../../models/ScheduledMeeting');
 // ad-hoc huddles of a channel (the caller may not be in it).
 const WORKSPACE_VISIBLE = { $nor: [{ dmSessionId: { $ne: null } }, { kind: 'huddle', channelId: { $ne: null } }] };
 
+/** A regex matching any of the first `max` words literally, or one that matches nothing. */
+function literalWords(text, max) {
+    const { escapeRegex } = require('../../../shared/utils/escapeRegex');
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean).slice(0, max).map((w) => escapeRegex(w.slice(0, 60)));
+    return words.length ? new RegExp(words.join('|'), 'i') : /(?!)/;
+}
+
 async function search(query, workspaceId, context = {}) {
     if (!query || !workspaceId) return { results: [], cached: false };
 
-    const regex = new RegExp(query.split(/\s+/).join('|'), 'i');
+    // Each word matched literally (a word like "(a+)+" must not become a pattern).
+    const { escapeRegex } = require('../../../shared/utils/escapeRegex');
+    const words = String(query).trim().split(/\s+/).filter(Boolean).slice(0, 12).map((w) => escapeRegex(w.slice(0, 60)));
+    if (!words.length) return { results: [], cached: false };
+    const regex = new RegExp(words.join('|'), 'i');
 
     
     const messages = [];
@@ -77,7 +87,7 @@ async function askQuestion(question, workspaceId, context = {}) {
     if (!question) return { answer: 'Please provide a question.', references: [], fallback: true };
 
     // Fetch top 5 knowledge pages (relevance: regex match or most recent)
-    const regex = new RegExp(question.split(/\s+/).slice(0, 5).join('|'), 'i');
+    const regex = literalWords(question, 5);
     const [pages, meetings] = await Promise.all([
         KnowledgePage.find({
             workspaceId,
@@ -126,7 +136,7 @@ async function askQuestion(question, workspaceId, context = {}) {
  * @returns {Promise<{ meetings: Array, answer: string, fallback: boolean }>}
  */
 async function queryMeetings(question, workspaceId, context = {}) {
-    const regex = new RegExp(question.split(/\s+/).slice(0, 5).join('|'), 'i');
+    const regex = literalWords(question, 5);
 
     const meetings = await ScheduledMeeting.find({
         workspaceId,

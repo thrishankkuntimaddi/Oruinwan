@@ -1,4 +1,5 @@
 const express = require('express');
+const logger = require('../../../utils/logger');
 const router = express.Router();
 const analyticsController = require('./analytics.controller');
 const requireAuth = require('../../shared/middleware/auth');
@@ -76,7 +77,7 @@ router.get('/insights/productivity', requireAuth, requireAdmin, async (req, res)
         if (!companyId) return res.status(400).json({ message: 'No company' });
         const period = Math.min(parseInt(req.query.period) || 30, 365);
         res.json(await analyticsService.getTaskAnalytics(companyId, period));
-    } catch (err) { res.status(500).json({ message: err.message }); }
+    } catch (err) { logger.error({ err: err.message }, '[analytics] insights failed'); res.status(500).json({ message: 'Could not load analytics' }); }
 });
 
 router.get('/insights/workload', requireAuth, requireAdmin, async (req, res) => {
@@ -85,7 +86,7 @@ router.get('/insights/workload', requireAuth, requireAdmin, async (req, res) => 
         if (!companyId) return res.status(400).json({ message: 'No company' });
         const period = Math.min(parseInt(req.query.period) || 30, 365);
         res.json(await analyticsService.getWorkloadAnalysis(companyId, period));
-    } catch (err) { res.status(500).json({ message: err.message }); }
+    } catch (err) { logger.error({ err: err.message }, '[analytics] insights failed'); res.status(500).json({ message: 'Could not load analytics' }); }
 });
 
 router.get('/insights/engagement', requireAuth, requireAdmin, async (req, res) => {
@@ -94,7 +95,7 @@ router.get('/insights/engagement', requireAuth, requireAdmin, async (req, res) =
         if (!companyId) return res.status(400).json({ message: 'No company' });
         const period = Math.min(parseInt(req.query.period) || 30, 365);
         res.json(await analyticsService.getEngagementTrends(companyId, period));
-    } catch (err) { res.status(500).json({ message: err.message }); }
+    } catch (err) { logger.error({ err: err.message }, '[analytics] insights failed'); res.status(500).json({ message: 'Could not load analytics' }); }
 });
 
 module.exports = router;

@@ -214,37 +214,6 @@ export const apiFetch = async (url, options = {}) => {
     return response;
 };
 
-export const pollApi = {
-    
-    create: async (channelId, pollData) => {
-        return api.post('/api/polls', {
-            channelId,
-            ...pollData
-        });
-    },
-
-    
-    getByChannel: async (channelId) => {
-        return api.get(`/api/polls/channel/${channelId}`);
-    },
-
-    
-    vote: async (pollId, optionIds) => {
-        return api.post(`/api/polls/${pollId}/vote`, {
-            optionIds
-        });
-    },
-
-    
-    delete: async (pollId) => {
-        return api.delete(`/api/polls/${pollId}`);
-    },
-
-    
-    close: async (pollId) => {
-        return api.patch(`/api/polls/${pollId}/close`);
-    }
-};
 
 export const sdkGet = (url, opts) => sdkApiClient.get(url, opts);
 

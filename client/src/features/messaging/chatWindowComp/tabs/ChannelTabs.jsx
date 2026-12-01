@@ -6,10 +6,7 @@ export default function ChannelTabs({
     activeTab,
     onTabChange,
     onAddTab,
-    onDeleteTab,
     onRenameTab,
-    currentUserId,
-    isAdmin
 }) {
     const [editingTabId, setEditingTabId] = useState(null);
     const [editingName, setEditingName] = useState("");

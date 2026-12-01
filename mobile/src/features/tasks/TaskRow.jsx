@@ -1,6 +1,6 @@
 import { CircleDashed, Circle, CircleDot, CircleCheck, CircleX, CirclePause, Eye, ListChecks } from 'lucide-react';
 import { nav, useIsOpen } from '../../app/nav.js';
-import { STATUS_META, PRIORITY_META } from '../../data/constants.js';
+import { STATUS_META, PRIORITY_META, TASK_TYPE_META } from '../../data/constants.js';
 import { dueLabel } from '../../lib/time.js';
 import { Icon } from '../../ui/Icon.jsx';
 import { cx } from '../../ui/cx.js';
@@ -42,8 +42,15 @@ export function TaskRow({ task, directory = {}, compact = false, onClick }) {
         <span className={cx('block text-[15px] leading-snug', done && 'text-text-2 line-through decoration-text-3')}>{task.title}</span>
         <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-text-2">
           {due && !done && <span className={cx('font-medium', DUE_TONE[due.tone])}>{due.text}</span>}
+          {task.issueKey && <span className="font-mono font-semibold text-text-2">{task.issueKey}</span>}
+          {(task.type === 'bug' || task.type === 'epic') && (
+            <span className="font-semibold" style={{ color: TASK_TYPE_META[task.type].color }}>{TASK_TYPE_META[task.type].label}</span>
+          )}
           {!compact && <span>{STATUS_META[task.status]?.label}</span>}
           {task.project && <span className="truncate">{task.project}</span>}
+          {task.labels?.slice(0, 2).map((l) => (
+            <span key={l} className="max-w-[8rem] truncate rounded bg-surface-2 px-1.5">{l}</span>
+          ))}
           {task.subtasks && (
             <span className="inline-flex items-center gap-1">
               <Icon as={ListChecks} size={12} />

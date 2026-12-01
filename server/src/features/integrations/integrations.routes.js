@@ -446,7 +446,8 @@ function parseWebhookUrl(url) {
   let parsed;
   try { parsed = new URL(url.trim()); } catch { return null; }
   if (parsed.protocol === 'https:') return parsed;
-  if (parsed.protocol === 'http:' && LOCAL_WEBHOOK_HOSTS.has(parsed.hostname)) return parsed;
+  // Plain http to this machine is for local development only, never in production.
+  if (parsed.protocol === 'http:' && LOCAL_WEBHOOK_HOSTS.has(parsed.hostname) && process.env.NODE_ENV !== 'production') return parsed;
   return null;
 }
 

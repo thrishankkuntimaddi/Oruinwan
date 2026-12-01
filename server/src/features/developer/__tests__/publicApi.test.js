@@ -151,10 +151,10 @@ describe('public API', () => {
     expect(r.body).toEqual({ workspaceId: mockWs, keyPrefix: 'chx_ro', name: null, scopes: ['tasks:read'], app: null });
   });
 
-  test('GET /files excludes deleted; GET /channels excludes private; GET /users only active', async () => {
+  test('GET /files excludes deleted and restricted files; GET /channels excludes private; GET /users only active', async () => {
     mockFileFind.mockReturnValue(chain([]));
     expect((await call('GET', '/api/public/files', 'all')).status).toBe(200);
-    expect(mockFileFind).toHaveBeenCalledWith({ workspaceId: mockWs, isDeleted: { $ne: true } });
+    expect(mockFileFind).toHaveBeenCalledWith({ workspaceId: mockWs, isDeleted: { $ne: true }, access: { $ne: 'restricted' } });
 
     const ch = await call('GET', '/api/public/channels', 'all');
     expect(ch.status).toBe(200);

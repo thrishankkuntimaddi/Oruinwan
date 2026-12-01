@@ -56,7 +56,7 @@ class ConversationKeyService {
     }
 
     
-    async createAndDistributeConversationKey(participantUserIds, workspaceId) {
+    async createAndDistributeConversationKey(participantUserIds, _workspaceId) {
         try {
 
             
@@ -155,7 +155,7 @@ class ConversationKeyService {
     }
 
     
-    async ensureConversationKey(conversationId, conversationType, workspaceId, participantIds) {
+    async ensureConversationKey(conversationId, conversationType, _workspaceId, _participantIds) {
         
         
         

@@ -1,5 +1,5 @@
+const { clampLimit } = require('../../shared/utils/clampLimit');
 const { hydrate, userSelect } = require('../../identity/hydrate');
-const logger = require('../../../utils/logger');
 const { replicaRead } = require('../../shared/db');
 const express = require('express');
 const { sendError } = require('../../shared/utils/httpError');
@@ -11,7 +11,6 @@ const requireCompanyMember = require('../../shared/middleware/requireCompanyMemb
 const { requireCompanyRole } = require('../../shared/utils/companyRole');
 
 const {
-    logSecurityEvent,
     getSecurityEvents,
     getSecuritySummary,
 } = require('./security.service');
@@ -96,13 +95,13 @@ router.get('/audit-logs', ...gate, auditQueryValidation, async (req, res) => {
             if (endDate) filter.createdAt.$lte = new Date(endDate);
         }
 
-        const skip = (parseInt(page) - 1) * parseInt(limit);
+        const skip = (parseInt(page) - 1) * clampLimit(limit, { def: 50, max: 200 });
 
         const [logs, total] = await Promise.all([
             replicaRead(AuditLog.find(filter))
                 .sort({ createdAt: -1 })
                 .skip(skip)
-                .limit(parseInt(limit))
+                .limit(clampLimit(limit, { def: 50, max: 200 }))
                 .lean()
                 .then((rows) => hydrate(rows, { userId: userSelect('username email profilePicture') })),
             AuditLog.countDocuments(filter),
@@ -113,14 +112,14 @@ router.get('/audit-logs', ...gate, auditQueryValidation, async (req, res) => {
             logs,
             total,
             page: parseInt(page),
-            pages: Math.ceil(total / parseInt(limit)),
+            pages: Math.ceil(total / clampLimit(limit, { def: 50, max: 200 })),
         });
     } catch (err) {
         return handleError(res, err);
     }
 });
 
-router.get('/audit-logs/export', ...gate, async (req, res) => {
+router.get('/audit-logs/export', ...gate, require('../../shared/middleware/userRateLimit').userRateLimit({ windowMs: 3_600_000, max: 10, message: 'Too many exports, try again later.' }), async (req, res) => {
     try {
         const { format = 'json' } = req.query;
 

@@ -80,7 +80,7 @@ function stripMention(text) {
  * @returns {Promise<{ replyId: string }>}
  */
 async function startReply(input, ctx) {
-  const { conversationType, conversationId, parentId = null, triggerMessageId = null } = input;
+  const { conversationType, conversationId, parentId = null } = input;
   const prompt = stripMention(input.prompt);
   const isDm = conversationType === 'dm';
   if (!conversationId || !['dm', 'channel'].includes(conversationType)) throw badRequest('conversationType and conversationId are required');
@@ -149,7 +149,7 @@ async function isPrivateAgentChat(dm, ctx) {
   }
 }
 
-async function run({ conversationType, conversationId, parent, triggerMessageId, prompt, messages, mentions = [], conversationName, isDm, emit }, ctx) {
+async function run({ conversationId, parent, triggerMessageId, prompt, messages, mentions = [], conversationName, isDm, emit }, ctx) {
   let text = '';
   let lastSent = 0;
   let pending = null;

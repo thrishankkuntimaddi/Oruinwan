@@ -1145,9 +1145,14 @@ export function DataSettings() {
   const [confirm, setConfirm] = useState(null); // 'cache' | 'device' | 'account'
   const [busy, setBusy] = useState(false);
   const [typed, setTyped] = useState('');
+  const [password, setPassword] = useState('');
   const [mismatch, setMismatch] = useState(false);
+  // Erasing needs the password (accounts without one: a recent sign-in, checked by the server).
+  const { data: security } = useQuery('security', () => api().securityStatus());
+  const needsPassword = security?.hasPassword !== false;
   const ask = (kind) => {
     setTyped('');
+    setPassword('');
     setMismatch(false);
     setConfirm(kind);
   };
@@ -1161,7 +1166,7 @@ export function DataSettings() {
       if (confirm === 'account') {
         // Erase the account on the server, then sign out and wipe everything stored here.
         try {
-          await api().deleteAccount();
+          await api().deleteAccount(needsPassword ? password : undefined);
         } catch (err) {
           toast(err.message || 'Your account could not be deleted. Try again.', 'danger');
           return;
@@ -1230,6 +1235,9 @@ export function DataSettings() {
             autoCorrect="off"
             spellCheck={false}
           />
+        )}
+        {confirm === 'account' && needsPassword && (
+          <Field className="mt-3" label="Your password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
         )}
       </Dialog>
     </Screen>

@@ -27,7 +27,7 @@ test.describe('workspace admin', () => {
     async put(p, data) { return page.request.put(`${E2E.apiUrl}${p}`, { data, headers: { Authorization: `Bearer ${await this.token()}` } }); },
     async post(p, data) { return page.request.post(`${E2E.apiUrl}${p}`, { data, headers: { Authorization: `Bearer ${await this.token()}` } }); },
     async get(p) { return page.request.get(`${E2E.apiUrl}${p}`, { headers: { Authorization: `Bearer ${await this.token()}` } }); },
-    async del(p) { return page.request.delete(`${E2E.apiUrl}${p}`, { headers: { Authorization: `Bearer ${await this.token()}` } }); },
+    async del(p, data) { return page.request.delete(`${E2E.apiUrl}${p}`, { ...(data ? { data } : {}), headers: { Authorization: `Bearer ${await this.token()}` } }); },
   });
 
   test('a member cannot change feature toggles', async () => {
@@ -108,7 +108,9 @@ test.describe('workspace admin', () => {
     expect(await refused.json()).toMatchObject({ code: 'PLAN_LIMIT', limit: 'workspaces.create', max: 2, used: 2, upgradeUrl: '/pricing' });
     const cloneId = await withPg(async (sql) => (await sql("SELECT id FROM workspaces WHERE name = 'E2E Clone'"))[0]?.id);
     expect(cloneId).toBeTruthy();
-    expect((await api(alice).del(`/api/workspaces/${cloneId}`)).status()).toBe(200);
+    // Deleting a workspace needs the owner's password; without it the server refuses.
+    expect((await api(alice).del(`/api/workspaces/${cloneId}`)).status()).toBe(403);
+    expect((await api(alice).del(`/api/workspaces/${cloneId}`, { password: E2E.password })).status()).toBe(200);
 
     const created = await api(alice).post('/api/workspaces', { name: 'From Template', templateId });
     expect(created.status()).toBe(201);

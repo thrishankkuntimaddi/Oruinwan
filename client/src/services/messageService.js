@@ -2,7 +2,6 @@ import api from './api';
 
 export const messageService = {
     
-    getChatList: () => api.get('/api/chat/list'),
 
     
     getWorkspaceDMs: (workspaceId) => api.get(`/api/v2/messages/workspace/${workspaceId}/dms`),

@@ -4,8 +4,6 @@ const identity = require("../../identity");
 const org = require("../../identity/queries/org");
 const multer = require('multer');
 const XLSX = require('xlsx');
-const path = require('path');
-const fs = require('fs');
 
 const setupUpload = multer({
     storage: multer.memoryStorage(),

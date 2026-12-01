@@ -1,3 +1,4 @@
+const { clampLimit } = require('../../shared/utils/clampLimit');
 const { hydrate, userSelect } = require('../../identity/hydrate');
 const logger = require('../../../utils/logger');
 const SecurityEvent = require('../../../models/SecurityEvent');
@@ -65,13 +66,13 @@ async function getSecurityEvents(companyId, filters = {}) {
         if (endDate) query.createdAt.$lte = new Date(endDate);
     }
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const skip = (parseInt(page) - 1) * clampLimit(limit, { def: 50, max: 200 });
 
     const [events, total] = await Promise.all([
         SecurityEvent.find(query)
             .sort({ createdAt: -1 })
             .skip(skip)
-            .limit(parseInt(limit))
+            .limit(clampLimit(limit, { def: 50, max: 200 }))
             .lean()
             .then((rows) => hydrate(rows, { actorId: userSelect('username email profilePicture') })),
         SecurityEvent.countDocuments(query),
@@ -81,7 +82,7 @@ async function getSecurityEvents(companyId, filters = {}) {
         events,
         total,
         page: parseInt(page),
-        pages: Math.ceil(total / parseInt(limit)),
+        pages: Math.ceil(total / clampLimit(limit, { def: 50, max: 200 })),
     };
 }
 

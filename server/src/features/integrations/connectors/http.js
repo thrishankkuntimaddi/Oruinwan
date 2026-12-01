@@ -58,9 +58,28 @@ function mapError(err, label, code) {
  * @param {object} opts axios options plus { label, code }
  * @returns {Promise<any>} response data
  */
+/**
+ * Connectors call addresses an admin typed (a self-hosted GitLab, a Confluence or Jira site).
+ * They must never reach the server's own network: private, loopback and link-local addresses
+ * are refused after DNS. Loopback over http is allowed outside production (local testing).
+ */
+async function assertPublicTarget(url) {
+  let u;
+  try { u = new URL(String(url)); } catch { throw httpError(400, 'Invalid address'); }
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
+  if (local && process.env.NODE_ENV !== 'production') return;
+  try {
+    await require('../../../modules/linkPreview/linkPreview.service').assertNotSSRF(u.toString());
+  } catch {
+    throw httpError(400, 'That address is on a private network and cannot be used', 'INTEGRATION_ADDRESS_BLOCKED');
+  }
+}
+
 async function request({ label, code, ...opts }) {
   try {
-    const res = await axios({ timeout: TIMEOUT_MS, maxRedirects: 3, ...opts });
+    if (opts.url) await assertPublicTarget(opts.url);
+    // No redirects: a public address must not bounce the request into a private one.
+    const res = await axios({ timeout: TIMEOUT_MS, ...opts, maxRedirects: 0 });
     return res?.data;
   } catch (err) {
     throw mapError(err, label, code);
@@ -72,7 +91,7 @@ function normalizeHttpsUrl(value, { name = 'URL', example = 'https://example.com
   if (value === '' || value === null || value === undefined) return '';
   let u;
   try { u = new URL(String(value).trim()); } catch { throw httpError(400, `${name} must be a valid URL, e.g. ${example}`); }
-  const local = ['localhost', '127.0.0.1'].includes(u.hostname);
+  const local = ['localhost', '127.0.0.1'].includes(u.hostname) && process.env.NODE_ENV !== 'production';
   if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local)) throw httpError(400, `${name} must use https`);
   return `${u.protocol}//${u.host}${u.pathname.replace(/\/+$/, '')}${u.search}`;
 }
@@ -98,4 +117,4 @@ const header = (req, name) => {
 /** Trim and cap free text coming from a provider. */
 const clip = (s, n = 500) => (s === undefined || s === null ? '' : String(s)).trim().slice(0, n);
 
-module.exports = { request, mapError, cleanDetail, httpError, normalizeHttpsUrl, hmacHex, safeEqual, header, clip, TIMEOUT_MS };
+module.exports = { request, mapError, cleanDetail, httpError, normalizeHttpsUrl, hmacHex, safeEqual, header, clip, TIMEOUT_MS, assertPublicTarget };

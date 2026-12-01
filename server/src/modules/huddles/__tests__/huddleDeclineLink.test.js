@@ -6,7 +6,6 @@ jest.mock('../../../features/push/push.service', () => ({ sendCallToUser: jest.f
 jest.mock('../../notifications/notificationService', () => ({ missedCall: jest.fn(async () => []), huddleStarted: jest.fn(async () => []) }));
 jest.mock('../../../identity', () => ({ users: { findById: async () => ({ username: 'bob', profile: { name: 'Bob' } }) } }));
 
-const http = require('http');
 const express = require('express');
 const ringing = require('../huddleRinging');
 

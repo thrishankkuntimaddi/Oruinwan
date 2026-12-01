@@ -1,5 +1,4 @@
 const DMSession = require('../../../models/DMSession');
-const Message = require('./message.model');
 const mongoose = require('mongoose');
 const groupDM = require('./groupDM.service');
 

@@ -90,8 +90,10 @@ describe('Danger zone', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Transfer…' }));
         fireEvent.change(screen.getByLabelText('New owner'), { target: { value: 'b' } });
         fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+        // Giving the workspace away needs the owner's password.
+        fireEvent.change(await screen.findByLabelText('Your password'), { target: { value: 'Owner-Pass1' } });
         fireEvent.click(await screen.findByRole('button', { name: 'Transfer ownership' }));
-        await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/workspaces/w1/transfer-ownership', { userId: 'b' }));
+        await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/workspaces/w1/transfer-ownership', { userId: 'b', password: 'Owner-Pass1' }));
         await waitFor(() => expect(onChanged).toHaveBeenCalledWith('transferred'));
     });
 

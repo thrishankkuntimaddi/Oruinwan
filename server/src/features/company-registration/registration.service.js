@@ -156,7 +156,11 @@ async function registerCompany(params) {
                 passwordHash,
                 userType: 'company',
                 companyId: company._id,
-                companyRole: (role || 'owner').toLowerCase(),
+                // Whoever registers the company owns it (company_admins says so too). What they
+                // picked as their role on the form ("PA", "CTO"...) is a job title, not a
+                // permission level: an arbitrary string here left the founder without owner rights.
+                companyRole: 'owner',
+                jobTitle: typeof role === 'string' && role.trim() && role.trim().toLowerCase() !== 'owner' ? role.trim().slice(0, 100) : null,
                 phone: phone || null,
                 phoneCode: params.phoneCode || '+91',
                 profile: { name: adminName },

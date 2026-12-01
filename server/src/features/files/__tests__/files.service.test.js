@@ -112,6 +112,10 @@ describe('tags', () => {
     it('lists workspace tags with counts', async () => {
         WorkspaceFile.aggregate.mockResolvedValue([{ _id: 'brand', count: 2 }]);
         expect(await service.getTags(VIEWER, WS)).toEqual({ tags: [{ tag: 'brand', count: 2 }] });
+        // Tags on restricted files they can't see are left out of a non-admin's counts.
+        const match = WorkspaceFile.aggregate.mock.calls[0][0][0].$match;
+        expect(JSON.stringify(match.$or)).toContain('restricted');
+        expect(JSON.stringify(match.$or)).toContain(VIEWER);
     });
 
     it('multipart tags parse as JSON array or comma list', () => {

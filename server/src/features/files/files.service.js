@@ -503,9 +503,15 @@ async function tagFile(userId, fileId, tags) {
 
 /** All tags in use in a workspace, with counts (for tag pickers). */
 async function getTags(userId, workspaceId) {
-    await assertWorkspaceMember(workspaceId, userId);
+    const { isAdmin } = await assertWorkspaceMember(workspaceId, userId);
+    const match = { workspaceId: new mongoose.Types.ObjectId(String(workspaceId)), isDeleted: false };
+    // Tags on restricted files count only for people who can see those files.
+    if (!isAdmin) {
+        const uid = new mongoose.Types.ObjectId(String(userId));
+        match.$or = [{ access: { $ne: 'restricted' } }, { createdBy: uid }, { 'permissions.user': uid }];
+    }
     const rows = await WorkspaceFile.aggregate([
-        { $match: { workspaceId: new mongoose.Types.ObjectId(String(workspaceId)), isDeleted: false } },
+        { $match: match },
         { $unwind: '$tags' },
         { $group: { _id: '$tags', count: { $sum: 1 } } },
         { $sort: { count: -1, _id: 1 } },
@@ -584,6 +590,7 @@ module.exports = {
     loadFileForMember,
     assertWorkspaceMember,
     assertAccess,
+    canSee,
     roleOf,
     normaliseTags,
 };

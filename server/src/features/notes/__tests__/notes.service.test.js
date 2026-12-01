@@ -277,6 +277,18 @@ describe('NO6 live collaboration hooks', () => {
         expect(spy).toHaveBeenCalledWith('note', n._id, 'hi', { workspaceId: WS });
     });
 
+    test('permanent delete of a note removes the files of all its pages', async () => {
+        const path = (n) => `notes/${WS}/2026-09-28/1b2c3d4e-aaaa-bbbb-cccc-11112222333${n}.png`;
+        const url = (n) => `/api/v2/uploads/file?path=${encodeURIComponent(path(n))}`;
+        const n = withNote(makeNote({ attachments: [{ name: 'a', url: url(1), type: 'image/png', size: 1, category: 'image' }] }));
+        findSpy.mockImplementation(() => chain([{ _id: 'p2', workspace: WS, attachments: [{ name: 'b', url: url(2) }] }]));
+        jest.spyOn(Note, 'findByIdAndDelete').mockResolvedValue(n);
+        jest.spyOn(collab, 'documentDeleted').mockResolvedValue();
+        await service.deleteNote(ALICE, String(n._id), true, null);
+        expect(uploadService.deleteObject).toHaveBeenCalledWith(path(1));
+        expect(uploadService.deleteObject).toHaveBeenCalledWith(path(2));
+    });
+
     test('permanent delete closes the live document', async () => {
         const spy = jest.spyOn(collab, 'documentDeleted').mockResolvedValue();
         const n = withNote(makeNote());

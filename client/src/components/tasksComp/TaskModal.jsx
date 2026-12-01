@@ -2,13 +2,18 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useToast } from "../../contexts/ToastContext";
 import { useAuth } from "../../contexts/AuthContext";
 import {
-  X, User, Users, Hash, Link as LinkIcon, Plus, Paperclip, AlignLeft, Briefcase, Check, Loader2, Edit3, Search, LayoutTemplate, ListChecks,
+  X, User, Users, Hash, Link as LinkIcon, Plus, Paperclip, AlignLeft, Briefcase, Check, Loader2, Edit3, Search, LayoutTemplate, ListChecks, Tag,
 } from "lucide-react";
 import api from '@services/api';
 import { PRIORITIES, PRIORITY_META, priorityLabel, statusLabel, TRANSITIONS, toDateInput } from '../../utils/taskMeta';
-import { PriorityIcon, UserAvatar, tint, FONT } from './taskUi';
+import { PriorityIcon, UserAvatar, IssueTypeIcon, ISSUE_TYPES, tint, FONT } from './taskUi';
 import RepeatPicker from './RepeatPicker';
 import { EMPTY_RULE, fromRecurring, toRecurringPayload, normalizeRule } from '../../utils/taskRecurrence';
+
+/** What a ticket is. A subtask's type belongs to its parent and is never picked here. */
+const TICKET_TYPES = ['task', 'bug', 'epic'];
+const MAX_LABELS = 20;
+const MAX_LABEL_LENGTH = 40;
 
 /** Statuses a new task can start in (blocked needs a reason, done/cancelled make no sense). */
 const CREATE_STATUSES = ['backlog', 'todo', 'in_progress', 'review'];
@@ -28,6 +33,7 @@ const labelStyle = { display: 'flex', alignItems: 'center', gap: '6px' };
  * onAddTask(payload) / onUpdateTask(id, updates) receive
  * { title, description, assignmentType, assignedToIds, channelId, taskMode,
  *   status, blockedReason, priority, dueDate, attachments:[{name,url}],
+ *   type ("task" | "bug" | "epic", not for a subtask), labels:[string],
  *   recurring?, milestoneId?, tags?, subtaskTitles? }.
  *
  * `prefill` (create only) starts the form from a template draft
@@ -50,6 +56,9 @@ export default function TaskModal({ onClose, onAddTask, onUpdateTask, channels =
   const [newLink, setNewLink] = useState("");
   const [dueDate, setDueDate] = useState(toDateInput(initialData?.dueDate));
   const [priority, setPriority] = useState(seed.priority || "medium");
+  const [type, setType] = useState(TICKET_TYPES.includes(seed.issueType || seed.type) ? (seed.issueType || seed.type) : 'task');
+  const [labels, setLabels] = useState(Array.isArray(seed.labels) ? seed.labels : []);
+  const [newLabel, setNewLabel] = useState("");
   const [repeat, setRepeat] = useState(() => (initialData?.recurring ? fromRecurring(initialData.recurring) : { ...EMPTY_RULE }));
   const [milestoneId, setMilestoneId] = useState(initialData?.milestoneId || "");
   const templateSubtasks = !isEditing ? (prefill?.subtaskTitles || []) : [];
@@ -96,6 +105,20 @@ export default function TaskModal({ onClose, onAddTask, onUpdateTask, channels =
     setNewLink("");
   };
 
+  /** Adds the typed label(s); commas separate several. Duplicates (any case) are ignored. */
+  const addLabels = (text) => {
+    const parts = String(text || '').split(',').map((l) => l.trim().replace(/\s+/g, ' ')).filter(Boolean);
+    if (!parts.length) return labels;
+    const tooLong = parts.find((l) => l.length > MAX_LABEL_LENGTH);
+    if (tooLong) { showToast(`Labels can be at most ${MAX_LABEL_LENGTH} characters`, "error"); return null; }
+    const next = [...labels];
+    for (const l of parts) if (!next.some((x) => x.toLowerCase() === l.toLowerCase())) next.push(l);
+    if (next.length > MAX_LABELS) { showToast(`At most ${MAX_LABELS} labels`, "error"); return null; }
+    setLabels(next);
+    setNewLabel("");
+    return next;
+  };
+
   const handleSubmit = async () => {
     if (!title.trim()) return showToast("Task title is required", "error");
     if (!isEditing) {
@@ -105,15 +128,20 @@ export default function TaskModal({ onClose, onAddTask, onUpdateTask, channels =
     }
     if (status === 'blocked' && status !== initialData?.status && !blockedReason.trim()) return showToast("Say what is blocking the task", "error");
 
+    const finalLabels = newLabel.trim() ? addLabels(newLabel) : labels;
+    if (finalLabels === null) return undefined;
     const pendingLink = newLink.trim();
     const allAttachments = pendingLink ? [...attachments, { name: pendingLink, url: pendingLink }] : attachments;
     const payload = {
       title: title.trim(),
       description,
       priority,
+      labels: finalLabels,
       dueDate: dueDate || null,
       attachments: allAttachments.map((a) => ({ name: a.name || a.url, url: a.url })),
     };
+    // A subtask keeps its type; everything else is a task, bug or epic.
+    if (!initialData?.isSubtask) payload.type = type;
     const repeatRule = normalizeRule(repeat);
     if (repeatRule.frequency !== 'none' || initialData?.recurring) {
       payload.recurring = toRecurringPayload(repeatRule, { dueDate: dueDate || null });
@@ -213,6 +241,26 @@ export default function TaskModal({ onClose, onAddTask, onUpdateTask, channels =
               )}
             </div>
 
+            <div>
+              <label className="tk-label" htmlFor="tk-labels"><Tag size={11} /> Labels</label>
+              <input id="tk-labels" type="text" className="tk-field" placeholder="frontend, customer-reported… (Enter to add)" value={newLabel} maxLength={MAX_LABEL_LENGTH * 3}
+                onChange={(e) => setNewLabel(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addLabels(newLabel); }
+                  else if (e.key === 'Backspace' && !newLabel && labels.length) setLabels(labels.slice(0, -1));
+                }} />
+              {labels.length > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '8px' }}>
+                  {labels.map((l) => (
+                    <span key={l} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '2px 4px 2px 8px', borderRadius: 'var(--r-sm)', background: 'var(--accent-dim)', color: 'var(--text-primary)', fontSize: '12px', maxWidth: '100%' }}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l}</span>
+                      <button type="button" className="tk-icon-btn" style={{ width: 18, height: 18 }} onClick={() => setLabels(labels.filter((x) => x !== l))} aria-label={`Remove label ${l}`}><X size={11} /></button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {templateSubtasks.length > 0 && (
               <div data-testid="template-subtasks">
                 <p className="tk-label"><ListChecks size={11} /> Child issues from the template</p>
@@ -299,6 +347,24 @@ export default function TaskModal({ onClose, onAddTask, onUpdateTask, channels =
                   <option value="">{assignmentType === 'channel' ? 'Select channel' : 'Select channel (optional)'}</option>
                   {channels.map((c) => <option key={c.id} value={c.id}>#{c.label}</option>)}
                 </select>
+              </div>
+            )}
+
+            {!initialData?.isSubtask && (
+              <div>
+                <p style={sidebarLabel}>Type</p>
+                <div role="radiogroup" aria-label="Type" style={{ display: 'flex', gap: '4px' }}>
+                  {TICKET_TYPES.map((t) => {
+                    const on = type === t;
+                    const meta = ISSUE_TYPES[t];
+                    return (
+                      <button key={t} type="button" role="radio" aria-checked={on} onClick={() => setType(t)}
+                        style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '6px 4px', borderRadius: 'var(--r-sm)', fontSize: '12px', fontWeight: on ? 700 : 500, background: on ? tint(meta.color, 14) : 'transparent', border: `1px solid ${on ? tint(meta.color, 50) : 'var(--border-subtle)'}`, color: 'var(--text-primary)', cursor: 'pointer', fontFamily: FONT }}>
+                        <IssueTypeIcon type={t} size={10} /> {meta.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 

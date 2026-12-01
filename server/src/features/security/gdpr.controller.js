@@ -139,10 +139,19 @@ exports.exportUser = async (req, res) => {
 /**
  * Shared by DELETE /api/compliance/delete-user and DELETE /api/users/me.
  * 200 { message, erased: true } and the auth cookie is cleared;
+ * 403 { code: 'PASSWORD_REQUIRED' | 'WRONG_PASSWORD' | 'REAUTH_REQUIRED' } without proof of identity;
  * 403 { message, code: 'COMPANY_MANAGED' | 'LEGAL_HOLD', reason? }; 404 when the user is gone.
  */
 async function eraseAndRespond(req, res) {
   try {
+    // Erasing cannot be undone: the account holder confirms with their password (or a fresh
+    // sign-in for Google/SSO-only accounts), not just a session.
+    try {
+      await require('../auth/reauth').confirmIdentity(req);
+    } catch (err) {
+      if (err.status) return res.status(err.status).json({ message: err.message, ...(err.code ? { code: err.code } : {}) });
+      throw err;
+    }
     await eraseAccount(req.user.sub, { req });
     clearRefreshTokenCookie(res);
     return res.json({ message: 'Your account and personal data have been erased.', erased: true });

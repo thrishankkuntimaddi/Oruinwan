@@ -4,6 +4,7 @@ import { useToast } from "../../../../contexts/ToastContext";
 import api from '@services/api';
 import { AlertTriangle, Loader, X } from 'lucide-react';
 import logger from '../../../../utils/logger';
+import { useAuth } from '../../../../contexts/AuthContext';
 
 const DeleteWorkspaceModal = ({
     showDeleteConfirm, setShowDeleteConfirm,
@@ -12,6 +13,10 @@ const DeleteWorkspaceModal = ({
     const { workspaceId } = useParams();
     const { showToast } = useToast();
     const [deleting, setDeleting] = useState(false);
+    // Deleting a workspace needs the owner's password (accounts without one: a recent sign-in).
+    const { user } = useAuth() || {};
+    const needsPassword = user?.hasPassword !== false;
+    const [password, setPassword] = useState('');
 
     const handleDeleteWorkspace = async () => {
         if (deleteVerification.toLowerCase() !== workspaceName.toLowerCase()) {
@@ -20,7 +25,7 @@ const DeleteWorkspaceModal = ({
         }
         setDeleting(true);
         try {
-            await api.delete(`/api/workspaces/${workspaceId}`);
+            await api.delete(`/api/workspaces/${workspaceId}`, { data: needsPassword ? { password } : {} });
             showToast(`Workspace "${workspaceName}" has been deleted.`, 'success');
             setShowDeleteConfirm(false);
             setShowSettingsModal(false);
@@ -43,7 +48,7 @@ const DeleteWorkspaceModal = ({
             style={{ position: 'fixed', inset: 0, background: 'var(--bg-overlay)', zIndex: 70, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font)' }}
             onClick={e => { if (e.target === e.currentTarget && !deleting) setShowDeleteConfirm(false); }}
         >
-            <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: 'var(--r-sm)', width: '420px', position: 'relative', overflow: 'hidden' }}>
+            <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: 'var(--r-sm)', width: '420px', maxWidth: 'calc(100vw - 32px)', position: 'relative', overflow: 'hidden' }}>
                 {}
                 <div style={{ height: '2px', background: 'var(--state-danger)', width: '100%' }} />
 
@@ -91,6 +96,21 @@ const DeleteWorkspaceModal = ({
                         onFocus={e => e.currentTarget.style.borderColor = confirmed ? 'var(--state-danger)' : 'var(--border-accent)'}
                         onBlur={e => e.currentTarget.style.borderColor = confirmed ? 'var(--state-danger)' : 'var(--border-default)'}
                     />
+                    {needsPassword && (
+                        <input
+                            type="password"
+                            aria-label="Your password"
+                            placeholder="Your password"
+                            autoComplete="current-password"
+                            value={password}
+                            onChange={e => setPassword(e.target.value)}
+                            style={{
+                                width: '100%', marginTop: '10px', padding: '9px 12px', background: 'var(--bg-input)',
+                                border: '1px solid var(--border-default)', borderRadius: 'var(--r-sm)', fontSize: '13px',
+                                color: 'var(--text-primary)', outline: 'none', boxSizing: 'border-box',
+                            }}
+                        />
+                    )}
 
                     {}
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '20px' }}>

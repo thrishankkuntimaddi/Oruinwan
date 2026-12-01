@@ -17,6 +17,15 @@ export const STATUS_META = {
 
 export const TASK_PRIORITIES = ['lowest', 'low', 'medium', 'high', 'highest'];
 
+/** What a ticket is (same values as the server; a subtask's type is never picked). */
+export const TASK_TYPES = ['task', 'bug', 'epic'];
+export const TASK_TYPE_META = {
+  task: { label: 'Task', color: '#6ea8fe' },
+  bug: { label: 'Bug', color: '#e05252' },
+  epic: { label: 'Epic', color: '#b59cff' },
+  subtask: { label: 'Subtask', color: '#5ac8d8' },
+};
+
 export const PRIORITY_META = {
   lowest: { label: 'Lowest', color: '#7a7a7a' },
   low: { label: 'Low', color: '#6ea8fe' },

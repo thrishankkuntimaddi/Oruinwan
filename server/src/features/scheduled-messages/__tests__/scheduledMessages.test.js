@@ -12,6 +12,7 @@ jest.mock('../../../../models/ScheduledMessage', () => ({
     find: jest.fn(),
     findOne: jest.fn(),
     findOneAndUpdate: jest.fn(),
+    updateMany: jest.fn(async () => ({ modifiedCount: 0 })),
 }));
 jest.mock('../../channels/channel.model.js', () => ({ exists: jest.fn(async () => ({ _id: 'x' })) }));
 jest.mock('../../../../models/DMSession', () => ({ exists: jest.fn(async () => null) }));
@@ -100,4 +101,62 @@ test('the conversation key changed since scheduling: failed, with a plain reason
     await service.sendDue({ to: () => room });
     expect(claimed.status).toBe('failed');
     expect(claimed.error).toMatch(/Schedule it again/);
+});
+
+describe('changing a message while the job sends it', () => {
+    const waiting = (status) => ({ _id: oid(97), user: ME, status, save: jest.fn() });
+
+    test('rescheduling or cancelling is one conditional write that leaves a message being sent alone', async () => {
+        ScheduledMessage.findOne.mockResolvedValue(waiting('scheduled'));
+        // The job claimed it between the read and the write: the write matches nothing.
+        ScheduledMessage.findOneAndUpdate.mockReturnValueOnce({ lean: async () => null });
+        await expect(service.reschedule(ME, oid(97), { sendAt: inAnHour() })).rejects.toMatchObject({ statusCode: 409 });
+        expect(ScheduledMessage.findOneAndUpdate.mock.calls[0][0]).toMatchObject({ status: { $in: ['scheduled', 'failed'] } });
+
+        ScheduledMessage.findOneAndUpdate.mockResolvedValueOnce(null);
+        ScheduledMessage.findOne.mockResolvedValue(waiting('sending'));
+        await expect(service.cancel(ME, oid(97))).rejects.toMatchObject({ statusCode: 409, message: 'It is being sent right now' });
+    });
+
+    test('a waiting message is rescheduled and cancelled normally', async () => {
+        ScheduledMessage.findOne.mockResolvedValue(waiting('failed'));
+        ScheduledMessage.findOneAndUpdate.mockReturnValueOnce({ lean: async () => ({ _id: oid(97), conversation: CH, status: 'scheduled', sendAt: new Date() }) });
+        expect(await service.reschedule(ME, oid(97), { sendAt: inAnHour() })).toMatchObject({ status: 'scheduled' });
+        ScheduledMessage.findOneAndUpdate.mockResolvedValueOnce({ _id: oid(97), status: 'cancelled' });
+        expect(await service.cancel(ME, oid(97))).toEqual({ ok: true });
+    });
+});
+
+describe('the job at scale', () => {
+    const room = () => { const r = { emit: jest.fn() }; r.to = () => r; return r; };
+
+    test('a send interrupted more than five minutes ago goes back to the queue', async () => {
+        ScheduledMessage.find.mockReturnValue({ sort: () => ({ limit: async () => [] }) });
+        const now = new Date('2026-12-01T09:00:00Z');
+        await service.sendDue({ to: () => room() }, now);
+        const [filter, update] = ScheduledMessage.updateMany.mock.calls[0];
+        expect(filter).toEqual({ status: 'sending', updatedAt: { $lt: new Date('2026-12-01T08:55:00Z') } });
+        expect(update).toEqual({ $set: { status: 'scheduled' } });
+    });
+
+    test('works through more than one batch, keeping each conversation in order', async () => {
+        const CH2 = oid(11);
+        const mk = (n, conversation) => ({ _id: oid(1000 + n), user: ME, workspace: WS, kind: 'channel', conversation, body: { ...enc, type: 'message' }, status: 'scheduled', save: jest.fn() });
+        const first = Array.from({ length: 100 }, (_, i) => mk(i, i % 2 ? CH : CH2));
+        const second = [mk(100, CH)];
+        ScheduledMessage.find
+            .mockReturnValueOnce({ sort: () => ({ limit: async () => first }) })
+            .mockReturnValueOnce({ sort: () => ({ limit: async () => second }) });
+        ScheduledMessage.findOneAndUpdate.mockImplementation(async (f) => ({ ...[...first, ...second].find((d) => d._id === f._id), status: 'sending', save: jest.fn() }));
+        const sent = [];
+        mockSendChannel.mockImplementation(async (req, res) => { sent.push(req.body.clientMessageId); return res.status(201).json({ message: { _id: oid(5000 + sent.length) } }); });
+
+        expect(await service.sendDue({ to: () => room() })).toBe(101);
+        const order = (conv) => sent.filter((id) => [...first, ...second].find((d) => `sched-${d._id}` === id).conversation === conv);
+        const expected = (conv) => [...first, ...second].filter((d) => d.conversation === conv).map((d) => `sched-${d._id}`);
+        expect(order(CH)).toEqual(expected(CH));
+        expect(order(CH2)).toEqual(expected(CH2));
+        ScheduledMessage.findOneAndUpdate.mockReset();
+        mockSendChannel.mockImplementation(async (req, res) => res.status(201).json({ message: { _id: '0000000000000000000000bb' } }));
+    });
 });

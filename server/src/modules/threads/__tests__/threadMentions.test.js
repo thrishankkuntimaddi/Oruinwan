@@ -3,7 +3,7 @@
 jest.mock('../../messages/message.model.js', () => ({ updateOne: jest.fn(), findById: jest.fn() }));
 jest.mock('../../../features/channels/channel.model.js', () => ({ findById: jest.fn() }));
 jest.mock('../../../../models/DMSession', () => ({ findById: jest.fn() }));
-jest.mock('../../notifications/notificationService', () => ({ mention: jest.fn(), threadReply: jest.fn() }));
+jest.mock('../../notifications/notificationService', () => ({ activeMemberIds: jest.fn(async () => undefined), eachBounded: async (items, fn) => Promise.all(items.map(fn)), mention: jest.fn(), threadReply: jest.fn() }));
 jest.mock('../../../identity', () => ({
     users: { findManyByIds: jest.fn() },
     workspaces: {
@@ -44,7 +44,7 @@ test('@mentions in a thread reply notify the mentioned channel members', async (
 
     const mentioned = notificationService.mention.mock.calls.map(([, a]) => a.mentionedUserId).sort();
     expect(mentioned).toEqual(['bob', 'dave']);
-    expect(notificationService.mention).toHaveBeenCalledWith(null, expect.objectContaining({ channelId: 'c1', channelName: 'general', senderUsername: 'alice' }));
+    expect(notificationService.mention).toHaveBeenCalledWith(null, expect.objectContaining({ channelId: 'c1', channelName: 'general', senderUsername: 'alice' }), expect.anything());
     // Mentioned users are not sent the generic reply notification too.
     expect(notificationService.threadReply).toHaveBeenCalledWith(null, expect.objectContaining({ followerIds: ['carol'] }));
     // Mentioned users follow the thread and the reply records its mentions.
@@ -69,7 +69,7 @@ test('DM threads resolve mentions against the participants', async () => {
     followers = ['alice'];
     await followAndNotify(null, { parent: { _id: 'p2', dm: 'd1', workspace: 'w1', replyCount: 1 }, replierId: 'alice', senderUsername: 'alice', mentionText: '@bob @dave' });
     expect(notificationService.mention).toHaveBeenCalledTimes(1);
-    expect(notificationService.mention).toHaveBeenCalledWith(null, expect.objectContaining({ mentionedUserId: 'bob', dmSessionId: 'd1' }));
+    expect(notificationService.mention).toHaveBeenCalledWith(null, expect.objectContaining({ mentionedUserId: 'bob', dmSessionId: 'd1' }), expect.anything());
     expect(notificationService.threadReply).not.toHaveBeenCalled();
 });
 

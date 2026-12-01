@@ -125,6 +125,8 @@ const DMSessionSchema = new mongoose.Schema(
 DMSessionSchema.index({ workspace: 1, participants: 1 });
 
 DMSessionSchema.index({ company: 1, participants: 1 });
+// "Every DM I am in", across workspaces (key setup, backups): no workspace to lead with.
+DMSessionSchema.index({ participants: 1 });
 
 DMSessionSchema.index({ pairKey: 1 }, { unique: true, partialFilterExpression: { pairKey: { $type: 'string' } } });
 

@@ -298,7 +298,10 @@ function mapTask(t) {
     due: t.dueDate || null,
     assigneeIds: (t.assignedTo || []).map(idOf),
     createdBy: idOf(t.createdBy),
-    project: t.project?.name || t.issueKey || null,
+    project: t.project?.name || null,
+    issueKey: t.issueKey || null,
+    type: t.type || 'task',
+    labels: Array.isArray(t.labels) ? t.labels : [],
     subtasks: subtasks.length ? { done: subtasks.filter((s) => s.status === 'done').length, total: subtasks.length } : null,
     blockedReason: t.blockedReason || null,
     updatedAt: t.updatedAt,
@@ -674,9 +677,10 @@ export const liveAdapter = {
    * company-managed accounts and accounts under legal hold with a readable message. The
    * session ends here too, so the sign-out that follows makes no further calls as this user.
    */
-  async deleteAccount() {
+  async deleteAccount(password) {
     await settleRefresh();
-    await api.del('/users/me');
+    // The server asks for the password (or a recent sign-in without one) before erasing.
+    await (password ? api.del('/users/me', { password }) : api.del('/users/me'));
     disconnectRealtime();
     await endSession();
   },
@@ -1073,6 +1077,20 @@ export const liveAdapter = {
     const data = await api.get('/v2/tasks', { workspaceId: ws });
     return (data.tasks || []).map(mapTask);
   },
+  /**
+   * One page of the workspace's tasks: { tasks, hasMore, nextCursor, total }. Pass
+   * `nextCursor` back as `cursor` for the next page (a server without pages sends all).
+   */
+  async tasksPage(ws, { cursor = null, limit = 200, q, type } = {}) {
+    const params = { workspaceId: ws, limit };
+    if (cursor) params.cursor = cursor;
+    if (q) params.q = q;
+    if (type) params.type = type;
+    const data = await api.get('/v2/tasks', params);
+    const tasks = (data.tasks || []).map(mapTask);
+    if (data.hasMore === undefined) return { tasks, hasMore: false, nextCursor: null, total: tasks.length };
+    return { tasks, hasMore: !!data.hasMore, nextCursor: data.nextCursor || null, total: data.total ?? null };
+  },
   async task(id) {
     const data = await api.get(`/v2/tasks/${id}`);
     return mapTask(data.task || data);
@@ -1090,6 +1108,8 @@ export const liveAdapter = {
       assignmentType: onlyMe ? 'self' : 'members',
       ...(onlyMe ? {} : { assignedToIds: ids, assignmentMode: 'shared', taskMode: 'shared' }),
       ...(data.channelId ? { channelId: data.channelId } : {}),
+      ...(data.type ? { type: data.type } : {}),
+      ...(data.labels?.length ? { labels: data.labels } : {}),
       ...(data.linkedMessageId ? { linkedMessage: data.linkedMessageId } : {}),
       ...(data.source ? { source: data.source } : {}),
     });

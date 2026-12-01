@@ -1,3 +1,4 @@
+const { clampLimit } = require('../../shared/utils/clampLimit');
 const HistoryLog = require('../../../models/HistoryLog');
 const { hydrate, userSelect } = require('../../identity/hydrate');
 
@@ -26,8 +27,8 @@ async function getCompanyAuditLogs(companyId, filters = {}) {
     
     const logs = await HistoryLog.find(query)
         .sort({ timestamp: -1 })
-        .skip((page - 1) * limit)
-        .limit(parseInt(limit))
+        .skip((page - 1) * clampLimit(limit, { def: 20, max: 500 }))
+        .limit(clampLimit(limit, { def: 20, max: 500 }))
         .lean();
     await hydrate(logs, { user: userSelect('username email profilePicture') });
 
@@ -38,7 +39,7 @@ async function getCompanyAuditLogs(companyId, filters = {}) {
         pagination: {
             total,
             page: parseInt(page),
-            pages: Math.ceil(total / limit)
+            pages: Math.ceil(total / clampLimit(limit, { def: 20, max: 500 }))
         }
     };
 }
@@ -107,8 +108,8 @@ async function getComplianceLogs(companyId, filters = {}) {
 
     const logs = await HistoryLog.find(query)
         .sort({ timestamp: -1 })
-        .skip((page - 1) * limit)
-        .limit(parseInt(limit))
+        .skip((page - 1) * clampLimit(limit, { def: 20, max: 500 }))
+        .limit(clampLimit(limit, { def: 20, max: 500 }))
         .lean();
     await hydrate(logs, { user: userSelect('username email profilePicture') });
 
@@ -116,7 +117,7 @@ async function getComplianceLogs(companyId, filters = {}) {
 
     return {
         logs,
-        pagination: { total, page: parseInt(page), pages: Math.ceil(total / limit) },
+        pagination: { total, page: parseInt(page), pages: Math.ceil(total / clampLimit(limit, { def: 20, max: 500 })) },
         complianceActions: COMPLIANCE_ACTIONS
     };
 }

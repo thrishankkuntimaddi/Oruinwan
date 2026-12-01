@@ -50,13 +50,35 @@ async function _dispatch(workspaceId, event, data) {
   await Promise.allSettled(hooks.map(hook => _sendWithRetry(hook, payload)));
 }
 
+/**
+ * Workspace webhooks go to addresses an admin typed in. The server must not be steered at its
+ * own network: private, loopback and link-local (cloud metadata) addresses are refused at
+ * send time (after DNS), and redirects are not followed. Loopback is allowed outside
+ * production so local development keeps working.
+ */
+async function _assertDeliverable(url) {
+  if (process.env.NODE_ENV !== 'production') {
+    try {
+      const { hostname, protocol } = new URL(url);
+      if (protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]', '::1'].includes(hostname)) return;
+    } catch { /* invalid: the check below refuses it */ }
+  }
+  try {
+    await require('../../modules/linkPreview/linkPreview.service').assertNotSSRF(url);
+  } catch (err) {
+    throw Object.assign(new Error(`Webhook address not allowed: ${err.message}`), { blocked: true });
+  }
+}
+
 async function _sendWithRetry(hook, payload, attempt = 0) {
   const payloadStr = JSON.stringify(payload);
   const signature = _sign(payloadStr, hook.secret);
 
   try {
+    await _assertDeliverable(hook.url);
     const response = await axios.post(hook.url, payload, {
       timeout: 8000,
+      maxRedirects: 0,
       headers: {
         'Content-Type': 'application/json',
         'X-Oruinwan-Event': payload.event,
@@ -83,7 +105,8 @@ async function _sendWithRetry(hook, payload, attempt = 0) {
       $inc: { failureCount: 1 }
     });
 
-    if (attempt < MAX_RETRIES - 1) {
+    // A refused address won't become allowed by waiting.
+    if (!err.blocked && attempt < MAX_RETRIES - 1) {
       await _sleep(RETRY_DELAYS_MS[attempt]);
       return _sendWithRetry(hook, payload, attempt + 1);
     }
@@ -143,6 +166,11 @@ async function sendTest(hook, { triggeredBy } = {}) {
   const body = JSON.stringify(payload);
   const signature = _sign(body, hook.secret);
   let status = 0;
+  try {
+    await _assertDeliverable(hook.url);
+  } catch (err) {
+    return { ok: false, status: 0, error: err.message || 'This address is not allowed' };
+  }
   try {
     const response = await axios.post(hook.url, body, {
       timeout: 8000,

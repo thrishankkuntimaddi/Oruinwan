@@ -9,7 +9,7 @@ const modalOverlay = {
 };
 const modalBox = {
     background: 'var(--bg-surface)', border: '1px solid var(--border-default)',
-    borderRadius: 'var(--r-sm)', width: '380px', padding: '24px', position: 'relative',
+    borderRadius: 'var(--r-sm)', width: '380px', maxWidth: 'calc(100vw - 32px)', padding: '24px', position: 'relative',
 };
 const labelStyle = {
     display: 'block', fontSize: '10px', fontWeight: 700,

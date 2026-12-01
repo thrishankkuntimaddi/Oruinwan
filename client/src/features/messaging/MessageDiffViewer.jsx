@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { History, Loader2, RotateCcw, RefreshCw } from 'lucide-react';
 import api from '@services/api';
 import ToolbarModalShell, { SecondaryButton, PrimaryButton } from './chatWindowComp/modals/ToolbarModalShell';
@@ -67,7 +67,9 @@ export default function MessageDiffViewer({ msg, conversationId, conversationTyp
         }
     }, [messageId, conversationId, conversationType, currentUserId, msg]);
 
-    useEffect(() => { load(); }, [messageId]);
+    const loadOnce = useRef(null);
+    loadOnce.current = () => load();
+    useEffect(() => { loadOnce.current(); }, [messageId]);
 
     const restore = async (v) => {
         setRestoring(v.index);

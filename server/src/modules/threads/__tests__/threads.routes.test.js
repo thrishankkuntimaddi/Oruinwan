@@ -101,6 +101,12 @@ const parentDoc = (over = {}) => ({ _id: PARENT, channel: CHANNEL, workspace: oi
 beforeEach(() => {
     jest.clearAllMocks();
     identity.workspaces.findById.mockResolvedValue({ _id: oid(50), members: [ALICE, BOB].map((user) => ({ user, status: 'active' })) });
+    // Same answer as the workspace above: channel admins keep their rights only while active in it.
+    identity.workspaces.membership.mockImplementation(async (ws, uid) => {
+        const w = await identity.workspaces.findById(ws);
+        const member = (w?.members || []).find((m) => String(m.user) === String(uid) && m.status === 'active') || null;
+        return member ? { workspace: w, member, role: member.role || 'member', isAdmin: ['owner', 'admin'].includes(member.role) } : null;
+    });
     Channel.findById.mockImplementation(() => query({ _id: CHANNEL, members: [{ user: ALICE }, { user: BOB }], isPrivate: true, workspace: oid(50), name: 'general' }));
 });
 

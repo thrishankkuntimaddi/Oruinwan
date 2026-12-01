@@ -24,7 +24,6 @@ import ContactPickerModal from './modals/ContactPickerModal.jsx';
 import ScheduleMeetingModal from './modals/ScheduleMeetingModal.jsx';
 import { scheduledToast } from '../../../utils/meetingConflicts';
 
-import BookmarksPanel from './panels/BookmarksPanel.jsx';
 import PinnedMessagesPanel from '../PinnedMessagesPanel.jsx';
 import CreateChecklistModal from './modals/CreateChecklistModal.jsx';
 import RemindersPanel from './panels/RemindersPanel.jsx';
@@ -68,7 +67,7 @@ import { webBase, messageLink as buildMessageLink, messageShareText, shareableBo
 const CodeReviewPanel = lazy(() => import('../../integrations/codeReview/CodeReviewPanel'));
 const AskAiPanel = lazy(() => import('./AskAiPanel'));
 
-function ChatWindowV2({ chat, onClose, contacts = [], onDeleteChat, workspaceId, onChatUpdate }) {
+function ChatWindowV2({ chat, onClose, onDeleteChat, workspaceId, onChatUpdate }) {
     const { user, encryptionReady } = useAuth();
     const { socket: rawSocket, isConnected: socketConnected } = useSocket();
     const currentUserId = user?.sub || user?._id;
@@ -736,7 +735,7 @@ function ChatWindowV2({ chat, onClose, contacts = [], onDeleteChat, workspaceId,
 
             case 'user-typing': {
                 const { userId, userName, isTyping } = event.payload || {};
-                if (!userId || String(userId) === String(currentUserId)) break;
+                if (!userId || String(userId) === String(currentUserIdRef.current)) break;
                 const name = userName && userName !== 'Someone' ? userName : 'Someone';
                 const timers = typingTimersRef.current;
                 const existingTimer = timers.get(userId);
@@ -953,24 +952,23 @@ function ChatWindowV2({ chat, onClose, contacts = [], onDeleteChat, workspaceId,
     }, [conversationType, conversationId, rawSocket]);
 
     
+    // Seed reply counts when messages are added (a load or a new message). Counts on existing
+    // messages are kept by the thread socket events, so this must not re-run on every change.
+    const eventCount = conversation.events?.length || 0;
     useEffect(() => {
-        if (!conversation.events || conversation.loading) return;
+        const events = conversationRef.current?.events;
+        if (!events || conversation.loading) return;
 
         const newCounts = {};
-        conversation.events.forEach(event => {
-            
+        events.forEach(event => {
             const count = event.replyCount ?? event.payload?.replyCount ?? 0;
-            if (count > 0) {
-                newCounts[event.id] = count;
-            }
+            if (count > 0) newCounts[event.id] = count;
         });
 
-        
         if (Object.keys(newCounts).length > 0) {
             setThreadCounts(prev => ({ ...prev, ...newCounts }));
         }
-        
-    }, [conversation.events.length, conversation.loading]);
+    }, [eventCount, conversation.loading]);
 
     
     useEffect(() => {
@@ -1684,7 +1682,7 @@ function ChatWindowV2({ chat, onClose, contacts = [], onDeleteChat, workspaceId,
         onConvertToTask: (msg) => setTaskMsg(msg),
         onOpenTask: (taskId) => navigate(`/workspace/${workspaceId || chat?.workspaceId}/tasks/${taskId}`),
         onSummarizeThread: (msg) => setSummaryMsg(msg),
-    }), [actions, handleSend, showToast, isChannelAdmin, performDelete, patchEvent, currentUserId, user?.username, conversationId, conversationType, loadMessageInfo, features, shareWorkspaceId, chat?.name, chat?.type]);
+    }), [actions, handleSend, showToast, isChannelAdmin, performDelete, patchEvent, currentUserId, user?.username, conversationId, conversationType, loadMessageInfo, features, shareWorkspaceId, chat?.name, chat?.type, chat?.workspaceId, workspaceId, navigate]);
 
     // Stream update after a version restore from the history viewer.
     const handleVersionRestored = useCallback((message, plaintext, restoredVersion) => {

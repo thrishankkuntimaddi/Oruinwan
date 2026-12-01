@@ -5,12 +5,6 @@ const isObjectId = (v) => mongoose.Types.ObjectId.isValid(v);
 const VALID_ROLES = ['owner', 'admin', 'manager', 'member', 'guest'];
 const VALID_STATUSES = ['active', 'suspended', 'removed'];
 
-const validObjectId = (field, location = param) =>
-    location(field)
-        .optional({ nullable: true })
-        .custom(isObjectId)
-        .withMessage(`${field} must be a valid ID`);
-
 const validObjectIdArray = (field) =>
     body(field)
         .optional()

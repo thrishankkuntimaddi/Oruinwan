@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AlertTriangle, Archive, Crown, Lock, Trash2 } from 'lucide-react';
 import api from '@services/api';
 import { useToast } from '../../../contexts/ToastContext';
+import { useAuth } from '../../../contexts/AuthContext';
 import { Panel, Btn, Confirm, Dialog, Field, SelectBox, EmptyState, errorMessage } from '../../ui/page';
 
 /** Active members other than me who could become the owner. */
@@ -31,6 +32,10 @@ const AdvancedTab = ({ isOwner, workspace, members = [], setShowDeleteConfirm, o
     const [transferOpen, setTransferOpen] = useState(false);
     const [newOwner, setNewOwner] = useState('');
     const [confirmTransfer, setConfirmTransfer] = useState(false);
+    // Giving the workspace away needs the owner's password (accounts without one: a recent sign-in).
+    const { user } = useAuth() || {};
+    const needsPassword = user?.hasPassword !== false;
+    const [password, setPassword] = useState('');
     const [confirmArchive, setConfirmArchive] = useState(false);
     const [busy, setBusy] = useState(null);
     const personal = workspace?.type === 'personal' || workspace?.isPersonal;
@@ -48,7 +53,7 @@ const AdvancedTab = ({ isOwner, workspace, members = [], setShowDeleteConfirm, o
     const transfer = async () => {
         setBusy('transfer');
         try {
-            await api.post(`/api/workspaces/${workspace.id}/transfer-ownership`, { userId: newOwner });
+            await api.post(`/api/workspaces/${workspace.id}/transfer-ownership`, needsPassword ? { userId: newOwner, password } : { userId: newOwner });
             showToast(`${picked?.name || 'They'} now own${picked ? 's' : ''} ${workspace.name}. You are an admin.`, 'success');
             setConfirmTransfer(false);
             setTransferOpen(false);
@@ -130,6 +135,10 @@ const AdvancedTab = ({ isOwner, workspace, members = [], setShowDeleteConfirm, o
                 onClose={() => setConfirmTransfer(false)}
             >
                 You will no longer be the owner of {workspace?.name}. Only the new owner can give it back.
+                {needsPassword && (
+                    <input className="gl-input" type="password" aria-label="Your password" placeholder="Your password" autoComplete="current-password"
+                        value={password} onChange={(e) => setPassword(e.target.value)} style={{ display: 'block', width: '100%', marginTop: 12 }} />
+                )}
             </Confirm>
 
             <Confirm

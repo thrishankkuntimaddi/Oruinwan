@@ -40,7 +40,7 @@ async function membership(ctx) {
     if (!ctx.workspaceId) return { error: fail('No current workspace. Ask the user to open a workspace first.') };
     const ws = await identity.workspaces.findById(ctx.workspaceId);
     if (!ws) return { error: fail('Workspace not found') };
-    const me = (ws.members || []).find(m => String(m.user?._id || m.user) === String(ctx.userId) && m.status !== 'removed');
+    const me = (ws.members || []).find(m => String(m.user?._id || m.user) === String(ctx.userId) && (m.status || 'active') === 'active');
     if (!me) return { error: fail('You are not a member of this workspace') };
     return { ws, me };
 }

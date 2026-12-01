@@ -26,6 +26,8 @@ async function populateMeeting(meeting) {
 async function getMeetings({ workspaceId, userId, companyId, limit = 20, includeCompleted = true }) {
     const query = { workspaceId, kind: { $ne: 'huddle' } };
     if (companyId) query.companyId = companyId;
+    // Meetings in channels / DMs the caller is not in stay hidden.
+    if (userId) query.$or = await require('./meetingRecords').accessConditions(userId, workspaceId);
     if (!includeCompleted) {
         query.status = { $in: ['scheduled', 'live'] };
     }

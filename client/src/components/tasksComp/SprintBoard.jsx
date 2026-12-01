@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ChevronDown, Activity, Calendar, Clock, X } from 'lucide-react';
 import api from '@services/api';
 import { useToast } from '../../contexts/ToastContext';
+import { useTasks } from '../../contexts/TasksContext';
 import { taskErrorMessage, STATUS_META } from '../../utils/taskMeta';
 import { PriorityIcon, StatusBadge, AvatarStack, fmtDate, isOverdue, FONT } from './taskUi';
 
@@ -50,11 +51,21 @@ function SprintTaskRow({ task, onClick, onRemove }) {
   );
 }
 
-function SprintProgress({ sprint, tasks }) {
-  const sprintTasks = tasks.filter(t => inSprint(t, sprint._id));
-  const done = sprintTasks.filter(t => t.status === 'done').length;
-  const pct = sprintTasks.length > 0 ? Math.round((done / sprintTasks.length) * 100) : 0;
-  return { pct, done, total: sprintTasks.length };
+/**
+ * Done/total for a sprint. While only some of the workspace's tasks are loaded, the
+ * server's counts (sent with each sprint) are the true ones; otherwise count locally so
+ * the bar follows edits straight away.
+ */
+export function sprintProgress(sprint, tasks, partial = false) {
+  let done, total;
+  if (partial && sprint.taskCounts) {
+    ({ done, total } = sprint.taskCounts);
+  } else {
+    const sprintTasks = tasks.filter(t => inSprint(t, sprint._id));
+    done = sprintTasks.filter(t => t.status === 'done').length;
+    total = sprintTasks.length;
+  }
+  return { pct: total > 0 ? Math.round((done / total) * 100) : 0, done, total };
 }
 
 export default function SprintBoard({ tasks = [], workspaceId, onTaskClick, onLink, canLink = () => true }) {
@@ -66,6 +77,14 @@ export default function SprintBoard({ tasks = [], workspaceId, onTaskClick, onLi
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const tasksCtx = useTasks();
+  const partial = !!tasksCtx?.hasMoreTasks;
+  const fetchMatching = tasksCtx?.searchAllTasks;
+
+  // Picking a sprint while only some tasks are loaded fetches the rest of that sprint's.
+  useEffect(() => {
+    if (selectedSprint !== 'all' && partial && fetchMatching) fetchMatching({ sprintId: selectedSprint });
+  }, [selectedSprint, partial, fetchMatching]);
 
   
   useEffect(() => {
@@ -137,7 +156,7 @@ export default function SprintBoard({ tasks = [], workspaceId, onTaskClick, onLi
                 </div>
               </button>
               {sprints.map(s => {
-                const { pct, done, total } = SprintProgress({ sprint: s, tasks });
+                const { pct, done, total } = sprintProgress(s, tasks, partial);
                 const statusColor = s.status === 'active' ? 'var(--state-success)' : s.status === 'planning' ? 'var(--accent)' : T.muted;
                 return (
                   <button

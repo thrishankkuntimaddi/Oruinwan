@@ -165,7 +165,7 @@ const SecurityTab = ({ settings, setSettings }) => (
     </Section>
 );
 
-const DomainTab = ({ company, settings, setSettings }) => (
+const DomainTab = ({ company, settings }) => (
     <Section title="Domain & SSO" desc="Verify your domain and enable Single Sign-On">
         {company?._id && <DomainSettings companyId={company._id} />}
         <Card>

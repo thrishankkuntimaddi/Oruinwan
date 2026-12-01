@@ -9,7 +9,6 @@ const { userDocs, emailTaken, companyByAllowedEmail, companyForAutoJoin, invites
 const sendEmail = require('../../../utils/sendEmail');
 const {
   passwordResetTemplate,
-  passwordSetTemplate,
   verifyEmailTemplate,
   reactivateAccountTemplate,
   emailVerificationTemplate,
@@ -642,7 +641,6 @@ async function finishPasswordLogin(req, res, user, { signIn = null } = {}) {
     });
 
     
-    const isFirstLogin = user.lastLoginAt === null || user.lastLoginAt === undefined;
 
     
     user.failedLoginAttempts = 0;
@@ -967,6 +965,11 @@ exports.resetPassword = async (req, res) => {
     user.refreshTokens = [];
 
     await saveWithRetry(user);
+    // Like "sign out everywhere": a session someone else holds ends with the old password.
+    try {
+      await require('../../shared/postgres').query(
+        'UPDATE user_device_sessions SET revoked = true, revoked_at = now() WHERE user_id = $1 AND revoked = false', [String(user._id)]);
+    } catch (_e) { /* device table unavailable */ }
 
     return res.json({ message: "Password reset successful" });
 
@@ -2006,6 +2009,15 @@ exports.addEmail = async (req, res) => {
   try {
     const { email } = req.body;
     const userId = req.user.sub;
+
+    // A verified address can reset the password, so adding one needs the password (or a
+    // recent sign-in): otherwise a stolen session could add an address and take the account.
+    try {
+      await require('./reauth').confirmIdentity(req);
+    } catch (err) {
+      if (err.status) return res.status(err.status).json({ message: err.message, ...(err.code ? { code: err.code } : {}) });
+      throw err;
+    }
 
     if (!email) {
       return res.status(400).json({ message: "Email is required" });

@@ -278,6 +278,11 @@ MessageSchema.index({ channel: 1, _id: 1 });
 // One integration card per external object (PR / issue URL) per channel.
 MessageSchema.index({ 'integration.url': 1, channel: 1 }, { sparse: true });
 MessageSchema.index({ dm: 1, _id: 1 });
+// The newest message of a conversation (DM and channel lists, previews) without an in-memory
+// sort of the whole conversation, and the Saved list, which otherwise scans every message.
+MessageSchema.index({ dm: 1, createdAt: -1 });
+MessageSchema.index({ channel: 1, createdAt: -1 });
+MessageSchema.index({ bookmarkedBy: 1, createdAt: -1 });
 // Offline-queue resends: one message per (sender, clientMessageId).
 MessageSchema.index(
   { sender: 1, clientMessageId: 1 },

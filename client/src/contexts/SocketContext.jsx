@@ -3,6 +3,7 @@ import sdkSocketClient from '@platform/sdk/socket/socketClient.js';
 import { useAuth } from './AuthContext';
 import { refreshAccessToken } from '../services/api';
 import logger from '../utils/logger';
+import { getDeviceId } from '../utils/deviceId';
 import { notifyKeyRotated } from '../services/keyVersions';
 
 const SocketContext = createContext(null);
@@ -79,7 +80,9 @@ export const SocketProvider = ({ children }) => {
         }
 
         const API_BASE = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080';
+        // deviceId: revoking this device under Devices drops this connection too.
         const socketInstance = sdkSocketClient.createSocket(API_BASE, token);
+        socketInstance.auth = { token, deviceId: getDeviceId() };
         let cancelled = false;
         let authRetries = 0;
         let retryTimer = null;
@@ -124,7 +127,7 @@ export const SocketProvider = ({ children }) => {
             try {
                 const newToken = await refreshAccessToken();
                 if (cancelled) return;
-                socketInstance.auth = { token: newToken };
+                socketInstance.auth = { token: newToken, deviceId: getDeviceId() };
                 const delay = AUTH_RETRY_BASE_DELAY_MS * 2 ** (authRetries - 1);
                 retryTimer = setTimeout(() => {
                     retryTimer = null;
@@ -155,7 +158,7 @@ export const SocketProvider = ({ children }) => {
     // without recreating the socket on every token refresh.
     useEffect(() => {
         if (socket && accessToken) {
-            socket.auth = { token: accessToken };
+            socket.auth = { token: accessToken, deviceId: getDeviceId() };
         }
     }, [socket, accessToken]);
 

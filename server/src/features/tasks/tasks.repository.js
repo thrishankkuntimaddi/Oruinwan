@@ -207,7 +207,7 @@ function buildWhere(f = {}) {
     if (f.dueAfter) where.push(`t.due_date >= ${p(date(f.dueAfter))}`);
     if (f.search) {
         const like = p(`%${String(f.search).replace(/[%_\\]/g, '\\$&')}%`);
-        where.push(`(t.title ILIKE ${like} OR t.description ILIKE ${like} OR t.issue_key ILIKE ${like})`);
+        where.push(`(t.title ILIKE ${like} OR t.description ILIKE ${like} OR t.issue_key ILIKE ${like} OR array_to_string(t.labels, ' ') ILIKE ${like})`);
     }
     if (f.involves) {
         const uid = p(str(f.involves));
@@ -230,7 +230,8 @@ const SORTABLE = { dueDate: 'due_date', priority: 'priority', createdAt: 'create
 function orderBy(sort = { dueDate: 1, priority: -1, createdAt: -1 }) {
     const parts = Object.entries(sort).filter(([k]) => SORTABLE[k])
         .map(([k, dir]) => `t.${SORTABLE[k]} ${Number(dir) < 0 ? 'DESC NULLS LAST' : 'ASC NULLS FIRST'}`);
-    return parts.length ? `ORDER BY ${parts.join(', ')}` : 'ORDER BY t.created_at DESC';
+    // t.id last: rows that tie on everything else keep one order, so pages never overlap.
+    return parts.length ? `ORDER BY ${parts.join(', ')}, t.id DESC` : 'ORDER BY t.created_at DESC, t.id DESC';
 }
 
 async function findMany(filter = {}) {

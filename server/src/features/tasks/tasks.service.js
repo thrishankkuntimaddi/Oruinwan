@@ -16,7 +16,7 @@ const { logAction } = require('../../../utils/historyLogger');
 const { isValidTransition, getAllowedTransitions, validateBlocked } = require('../../../utils/workflowValidator');
 
 const policy = require('./tasks.policy');
-const { normalizeAttachments } = require('./tasks.validator');
+const { normalizeAttachments, normalizeLabels } = require('./tasks.validator');
 const notifEmitter = require('../../modules/notifications/notificationEventEmitter');
 const taskEvents = require('./tasks.events');
 const { tasksStore } = require('./tasks.store');
@@ -38,6 +38,9 @@ const {
 
 const TASK_STATUSES = ['backlog', 'todo', 'in_progress', 'review', 'blocked', 'done', 'cancelled'];
 const TASK_PRIORITIES = ['lowest', 'low', 'medium', 'high', 'highest'];
+// What a ticket is; 'subtask' is set only by createSubtask and never chosen.
+const TICKET_TYPES = ['task', 'bug', 'epic'];
+const MAX_SEARCH = 200;
 const LINK_TYPES = ['blocks', 'is_blocked_by', 'duplicates', 'is_duplicated_by', 'relates_to'];
 const INVERSE_LINK = {
     blocks: 'is_blocked_by',
@@ -208,11 +211,12 @@ const onPg = () => tasksStore() === 'pg';
 
 async function getTasks(userId, filters = {}) {
     if (onPg()) return pg().getTasks(userId, filters);
-    const { workspaceId, status, assignedTo, priority } = filters;
+    const { workspaceId, status, assignedTo, priority, type, q } = filters;
     const includeDeleted = filters.includeDeleted === true || filters.includeDeleted === 'true';
     const includeSubtasks = filters.includeSubtasks === true || filters.includeSubtasks === 'true';
 
     if (!workspaceId || typeof workspaceId !== 'string') throw httpError(400, 'Workspace ID required');
+    if (typeof type === 'string' && type && !TICKET_TYPES.includes(type)) throw httpError(400, `Invalid type: ${type}`);
 
     await _validateWorkspaceMember(userId, workspaceId);
     const userChannels = await _getUserChannels(userId, workspaceId);
@@ -233,13 +237,36 @@ async function getTasks(userId, filters = {}) {
         if (!isObjectId(assignedTo)) throw httpError(400, 'Invalid assignedTo');
         query.assignedTo = new mongoose.Types.ObjectId(assignedTo);
     }
+    if (typeof type === 'string' && type) query.type = type;
+    for (const field of ['sprintId', 'milestoneId']) {
+        const id = filters[field];
+        if (id === undefined || id === '') continue;
+        if (typeof id !== 'string' || !isObjectId(id)) throw httpError(400, `Invalid ${field}`);
+        query[field] = new mongoose.Types.ObjectId(id);
+    }
+    // q: a ticket key ("ENG-42"), a label, or words from the title/description.
+    if (typeof q === 'string' && q.trim()) {
+        const { safeRegex } = require('../../shared/utils/escapeRegex');
+        const rx = safeRegex(q.slice(0, MAX_SEARCH), 'i');
+        query.$and.push({ $or: [{ issueKey: rx }, { title: rx }, { description: rx }, { labels: rx }] });
+    }
 
-    const tasks = await populateTask(Task.find(query))
-        .sort({ dueDate: 1, priority: -1, createdAt: -1 })
-        .lean();
-    await hydrateTaskUsers(tasks);
-
-    return { tasks: tasks.map(serializeTask) };
+    const { parsePaging, pageOf } = require('./tasks.paging');
+    const paging = parsePaging(filters);
+    // _id last: tasks that tie on everything else keep one order, so pages never overlap.
+    const SORT = { dueDate: 1, priority: -1, createdAt: -1, _id: -1 };
+    if (!paging) {
+        const tasks = await populateTask(Task.find(query)).sort(SORT).lean();
+        await hydrateTaskUsers(tasks);
+        return { tasks: tasks.map(serializeTask) };
+    }
+    const [rows, total] = await Promise.all([
+        populateTask(Task.find(query)).sort(SORT).skip(paging.offset).limit(paging.limit + 1).lean(),
+        Task.countDocuments(query),
+    ]);
+    const page = pageOf(rows, paging, total);
+    await hydrateTaskUsers(page.items);
+    return { tasks: page.items.map(serializeTask), hasMore: page.hasMore, nextCursor: page.nextCursor, total: page.total };
 }
 
 async function getTask(userId, taskId) {
@@ -380,7 +407,7 @@ async function createTask(userId, taskData, io, req) {
             dueDate: dueDate ? new Date(dueDate) : null,
             linkedMessage: isObjectId(String(linkedMessage || '')) ? linkedMessage : null,
             tags: Array.isArray(tags) ? tags : [],
-            labels: Array.isArray(taskData.labels) ? taskData.labels : [],
+            labels: normalizeLabels(taskData.labels),
             attachments: storedAttachments,
             source: source || 'manual',
             type: ['task', 'bug', 'epic'].includes(type) ? type : 'task',
@@ -444,8 +471,14 @@ async function createTask(userId, taskData, io, req) {
 // Update
 // ─────────────────────────────────────────────────────────────────────────────
 
-const EDITABLE_FIELDS = ['title', 'description', 'priority', 'dueDate', 'tags',
+const EDITABLE_FIELDS = ['title', 'description', 'priority', 'type', 'dueDate', 'tags', 'labels',
     'storyPoints', 'estimatedHours', 'actualHours', 'resolution', 'attachments'];
+
+/** A task can become a task, bug or epic; a subtask stays a subtask (it belongs to its parent). */
+function assertTypeChange(task, value) {
+    if (!TICKET_TYPES.includes(value)) throw httpError(400, `Invalid type: ${value}`);
+    if (task.type === 'subtask' || task.parentTask) throw httpError(400, "A subtask's type can't be changed");
+}
 
 function _normalizeEditable(field, value, task, userId) {
     switch (field) {
@@ -453,6 +486,7 @@ function _normalizeEditable(field, value, task, userId) {
         case 'description': return value === null ? '' : value;
         case 'resolution': return value === null ? '' : value;
         case 'dueDate': return value ? new Date(value) : null;
+        case 'labels': return normalizeLabels(value);
         case 'attachments': {
             const existing = task.attachments || [];
             return normalizeAttachments(value || [], userId).map(a => {
@@ -468,7 +502,7 @@ function _comparable(field, value) {
     if (value === undefined || value === null) return JSON.stringify(null);
     if (field === 'dueDate') return JSON.stringify(new Date(value).getTime());
     if (field === 'attachments') return JSON.stringify((value || []).map(a => [a.name, a.url]));
-    if (field === 'tags') return JSON.stringify(Array.from(value));
+    if (field === 'tags' || field === 'labels') return JSON.stringify(Array.from(value));
     return JSON.stringify(value);
 }
 
@@ -570,6 +604,7 @@ async function updateTask(userId, taskId, updates, io, req) {
             throw httpError(403, 'Only task creator or workspace managers can edit task details');
         }
         if (field === 'priority' && !TASK_PRIORITIES.includes(value)) throw httpError(400, `Invalid priority: ${value}`);
+        if (field === 'type') assertTypeChange(task, value);
 
         changes.push(field === 'attachments'
             ? { action: 'updated', field, from: (current || []).map(a => a.name), to: value.map(a => a.name) }

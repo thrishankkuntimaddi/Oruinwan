@@ -8,6 +8,7 @@ import { useWorkspace } from "../../../contexts/WorkspaceContext";
 import { useAIContext } from "../../../contexts/AIContext";
 import { useToast } from "../../../contexts/ToastContext";
 import { Rnd } from "react-rnd";
+import { useIsMobile } from "../../../hooks/useIsMobile";
 import AIMarkdown from "../AIMarkdown";
 import AIUsageLine from "../../../features/plan/AIUsageLine";
 import { useAIUsage } from "../../../features/plan/usePlan";
@@ -50,6 +51,8 @@ const TOOL_PROGRESS = {
 };
 
 const OruinwanAIChat = ({ onClose, isSidebar = false, initialPrompt = null, onPromptConsumed }) => {
+  // On a phone the floating window would open off-screen: it fills the screen instead.
+  const phone = useIsMobile();
   const { activeWorkspace } = useWorkspace();
   const aiCtx = useAIContext();
   const { showToast } = useToast();
@@ -804,8 +807,19 @@ const OruinwanAIChat = ({ onClose, isSidebar = false, initialPrompt = null, onPr
 
   if (isSidebar) return panel;
 
+  if (phone) {
+    return (
+      <div className="z-50" role="dialog" aria-label="Oruinwan AI"
+        style={{ position: 'fixed', inset: 0, paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', background: 'var(--bg-base)' }}>
+        {panel}
+      </div>
+    );
+  }
+
+  const width = Math.min(380, window.innerWidth - 32);
+  const height = Math.min(620, window.innerHeight - 96);
   return (
-    <Rnd default={{ x: window.innerWidth - 420, y: 80, width: 380, height: 620 }} minWidth={320} minHeight={400} bounds="window" className="z-50" enableResizing dragHandleClassName="cursor-move">
+    <Rnd default={{ x: Math.max(16, window.innerWidth - width - 40), y: 80, width, height: Math.max(400, height) }} minWidth={320} minHeight={400} bounds="window" className="z-50" enableResizing dragHandleClassName="cursor-move">
       {panel}
     </Rnd>
   );

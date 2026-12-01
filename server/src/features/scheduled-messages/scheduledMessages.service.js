@@ -85,21 +85,35 @@ async function mine(userId, id) {
     return doc;
 }
 
+/** 409 with the reason a message can no longer be changed. */
+function tooLate(doc) {
+    if (doc.status === 'sending') return fail(409, 'It is being sent right now');
+    if (doc.status === 'cancelled') return fail(409, 'It was cancelled');
+    return fail(409, 'It has already been sent');
+}
+
+// Reschedule and cancel are one conditional write each: they only apply while the message is
+// still waiting (or failed), so they can never undo a send the job is making at that moment.
 async function reschedule(userId, id, { sendAt } = {}) {
     const doc = await mine(userId, id);
-    if (!['scheduled', 'failed'].includes(doc.status)) throw fail(409, 'It has already been sent');
-    doc.sendAt = checkTime(sendAt);
-    doc.status = 'scheduled';
-    doc.error = null;
-    await doc.save();
-    return shape(doc.toObject());
+    const when = checkTime(sendAt);
+    const updated = await ScheduledMessage.findOneAndUpdate(
+        { _id: doc._id, user: userId, status: { $in: ['scheduled', 'failed'] } },
+        { $set: { sendAt: when, status: 'scheduled', error: null } },
+        { new: true },
+    ).lean();
+    if (!updated) throw tooLate(doc);
+    return shape(updated);
 }
 
 async function cancel(userId, id) {
     const doc = await mine(userId, id);
-    if (doc.status === 'sent') throw fail(409, 'It has already been sent');
-    doc.status = 'cancelled';
-    await doc.save();
+    const updated = await ScheduledMessage.findOneAndUpdate(
+        { _id: doc._id, user: userId, status: { $in: ['scheduled', 'failed'] } },
+        { $set: { status: 'cancelled' } },
+        { new: true },
+    );
+    if (!updated) throw tooLate(doc);
     return { ok: true };
 }
 
@@ -141,7 +155,7 @@ async function deliver(doc, io) {
 
 async function sendNow(userId, id, io) {
     const doc = await mine(userId, id);
-    if (!['scheduled', 'failed'].includes(doc.status)) throw fail(409, 'It has already been sent');
+    if (!['scheduled', 'failed'].includes(doc.status)) throw tooLate(doc);
     return runOne(doc, io);
 }
 
@@ -167,11 +181,56 @@ async function runOne(doc, io) {
     }
 }
 
-/** The job: every due message, oldest first. */
+const BATCH = 100;
+const CONCURRENCY = 8;      // conversations sent side by side
+const BUDGET_MS = 25 * 1000; // per tick (the job runs every 30s)
+const STUCK_MS = 5 * 60 * 1000;
+
+/**
+ * A message left "sending" by an instance that stopped mid-send goes back to the queue.
+ * Sending it again is safe: the send carries clientMessageId sched-<id>, which the send path
+ * stores once per sender, so a message that did go out is found, not posted twice.
+ */
+async function requeueStuck(now) {
+    const r = await ScheduledMessage.updateMany(
+        { status: 'sending', updatedAt: { $lt: new Date(now.getTime() - STUCK_MS) } },
+        { $set: { status: 'scheduled' } },
+    );
+    if (r?.modifiedCount) logger.warn(`[SCHEDULED] requeued ${r.modifiedCount} interrupted send(s)`);
+}
+
+/** Run fn over items, at most `limit` at a time. */
+async function inPool(items, limit, fn) {
+    let next = 0;
+    const worker = async () => { while (next < items.length) await fn(items[next++]); };
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+}
+
+/**
+ * The job: due messages oldest first, in batches, until none are left or the tick's time is
+ * used up. One conversation's messages go in order; different conversations go side by side,
+ * so a 9:00 rush doesn't queue behind itself.
+ */
 async function sendDue(io, now = new Date()) {
-    const due = await ScheduledMessage.find({ status: 'scheduled', sendAt: { $lte: now } }).sort({ sendAt: 1 }).limit(100);
-    for (const doc of due) await runOne(doc, io);
-    return due.length;
+    await requeueStuck(now);
+    const started = Date.now();
+    let total = 0;
+    while (Date.now() - started < BUDGET_MS) {
+        const due = await ScheduledMessage.find({ status: 'scheduled', sendAt: { $lte: now } }).sort({ sendAt: 1 }).limit(BATCH);
+        if (!due.length) break;
+        const byConversation = new Map();
+        for (const doc of due) {
+            const key = String(doc.conversation);
+            if (!byConversation.has(key)) byConversation.set(key, []);
+            byConversation.get(key).push(doc);
+        }
+        await inPool([...byConversation.values()], CONCURRENCY, async (docs) => {
+            for (const doc of docs) await runOne(doc, io);
+        });
+        total += due.length;
+        if (due.length < BATCH) break;
+    }
+    return total;
 }
 
 /** My latest top-level messages in this workspace (encrypted; the app decrypts them). */

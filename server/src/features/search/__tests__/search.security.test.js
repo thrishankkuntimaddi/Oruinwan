@@ -153,6 +153,22 @@ describe('message visibility is applied in the query (S3)', () => {
   });
 });
 
+describe('restricted files (S5)', () => {
+  const restricted = { $or: [{ access: { $ne: 'restricted' } }, { createdBy: BOB }, { 'permissions.user': BOB }] };
+  test('a member only finds restricted files they own or were given', async () => {
+    await searchSvc.searchFiles(WS, BOB, /x/i, {});
+    expect(WorkspaceFile.find.mock.calls[0][0].$and).toContainEqual(restricted);
+  });
+  test('a workspace owner or admin finds every file', async () => {
+    await searchSvc.searchFiles(WS, ALICE, /x/i, {});
+    expect(JSON.stringify(WorkspaceFile.find.mock.calls[0][0])).not.toContain('restricted');
+  });
+  test('someone outside the workspace finds none', async () => {
+    expect(await searchSvc.searchFiles(WS, CAROL, /x/i, {})).toEqual([]);
+    expect(WorkspaceFile.find).not.toHaveBeenCalled();
+  });
+});
+
 describe('semantic flag (S4)', () => {
   const many = Array.from({ length: 5 }, (_, i) => ({ _id: `f${i}`, name: `file ${i}`, createdBy: null }));
   test('semantic=false skips AI re-ranking; default runs it', async () => {

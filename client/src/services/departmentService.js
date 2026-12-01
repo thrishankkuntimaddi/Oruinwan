@@ -1,6 +1,6 @@
 import api from './api';
 
-export const getDepartments = async (companyId) => {
+export const getDepartments = async (_companyId) => {
     
     
     const response = await api.get('/api/departments');

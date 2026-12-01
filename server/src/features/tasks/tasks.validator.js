@@ -1,5 +1,32 @@
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 const MAX_ATTACHMENTS = 20;
+const TICKET_TYPES = ['task', 'bug', 'epic'];
+const MAX_LABELS = 20;
+const MAX_LABEL_LENGTH = 40;
+
+/** Labels as stored: trimmed, non-empty, de-duplicated (case-insensitive), at most 20. */
+function normalizeLabels(labels) {
+    const seen = new Set();
+    const out = [];
+    for (const raw of Array.isArray(labels) ? labels : []) {
+        if (typeof raw !== 'string') continue;
+        const label = raw.trim().replace(/\s+/g, ' ');
+        if (!label || seen.has(label.toLowerCase())) continue;
+        seen.add(label.toLowerCase());
+        out.push(label);
+    }
+    return out.slice(0, MAX_LABELS);
+}
+
+function validateLabels(labels) {
+    if (labels === undefined || labels === null) return [];
+    if (!Array.isArray(labels) || labels.some((l) => typeof l !== 'string')) return ['labels must be an array of strings'];
+    const errors = [];
+    const distinct = new Set(labels.map((l) => l.trim().toLowerCase()).filter(Boolean));
+    if (distinct.size > MAX_LABELS) errors.push(`At most ${MAX_LABELS} labels are allowed`);
+    if (labels.some((l) => l.trim().length > MAX_LABEL_LENGTH)) errors.push(`Labels must not exceed ${MAX_LABEL_LENGTH} characters`);
+    return errors;
+}
 
 /** attachments: [{ name, url }] — http(s) urls only, at most 20, names ≤ 200 chars. */
 function validateAttachments(attachments) {
@@ -91,6 +118,11 @@ function validateCreateTask(data) {
             errors.push(`Invalid priority. Must be one of: ${validPriorities.join(', ')}`);
         }
     }
+
+    if (data.type !== undefined && data.type !== null && !TICKET_TYPES.includes(data.type)) {
+        errors.push(`Invalid type. Must be one of: ${TICKET_TYPES.join(', ')}`);
+    }
+    errors.push(...validateLabels(data.labels));
 
     
     if (data.dueDate && isNaN(new Date(data.dueDate).getTime())) {
@@ -185,6 +217,11 @@ function validateUpdateTask(data) {
             errors.push(`Invalid priority. Must be one of: ${validPriorities.join(', ')}`);
         }
     }
+
+    if (data.type !== undefined && data.type !== null && !TICKET_TYPES.includes(data.type)) {
+        errors.push(`Invalid type. Must be one of: ${TICKET_TYPES.join(', ')}`);
+    }
+    errors.push(...validateLabels(data.labels));
 
     
     if (data.dueDate && isNaN(new Date(data.dueDate).getTime())) {
@@ -364,5 +401,7 @@ module.exports = {
     validateUpdateTask,
     validateCreateSubtask,
     validateTransferRequest,
-    validatePagination
+    validatePagination,
+    normalizeLabels,
+    TICKET_TYPES,
 };

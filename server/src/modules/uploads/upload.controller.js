@@ -27,7 +27,6 @@ const BLOCKED_EXTENSIONS = new Set(['.exe', '.msi', '.bat', '.cmd', '.com', '.sc
  */
 function fixFilenameEncoding(name) {
     if (typeof name !== 'string' || !name) return name;
-    // eslint-disable-next-line no-control-regex
     if (!/[\u0080-ÿ]/.test(name) || /[^\u0000-ÿ]/.test(name)) return name;
     const decoded = Buffer.from(name, 'latin1').toString('utf8');
     return decoded.includes('�') ? name : decoded;

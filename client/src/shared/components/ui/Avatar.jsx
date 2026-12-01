@@ -32,7 +32,6 @@ const Avatar = ({ src, username, alt, fallback, size = "md", className = "", sta
     const seed = username || alt || fallback;
     if (src && seed) rememberAvatar({ username: seed, profilePicture: src });
     const autoAvatarSrc = seed ? getAvatarUrl({ username: seed }) : null;
-    const effectiveSrc = (!error && src) ? src : (!error && autoAvatarSrc ? null : null);
     const imgSrc = src && !error ? src : (autoAvatarSrc && !error ? autoAvatarSrc : null);
 
     return (

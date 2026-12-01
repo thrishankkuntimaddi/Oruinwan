@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Search, X, Send, Users, Hash, MessageSquare } from "lucide-react";
 import api from '@services/api';
 import logger from '../../utils/logger';
+import { useIsMobile } from '../../hooks/useIsMobile';
 
 const T = {
   bg:          'var(--bg-surface)',
@@ -25,6 +26,8 @@ export default function BroadcastModal({ workspaceId, onClose, onSendBroadcast }
     const [message, setMessage] = useState("");
     const [searchQuery, setSearchQuery] = useState("");
     const [loading, setLoading] = useState(true);
+    // Phones: the picker sits above the message instead of beside it.
+    const stacked = useIsMobile(640);
 
     useEffect(() => {
         async function loadData() {
@@ -86,7 +89,7 @@ export default function BroadcastModal({ workspaceId, onClose, onSendBroadcast }
 
     return (
         <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-overlay)', backdropFilter: 'blur(4px)', padding: '16px' }}>
-            <div style={{ background: T.bg, border: `1px solid ${T.border}`, width: '100%', maxWidth: '900px', height: '82vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div style={{ background: T.bg, border: `1px solid ${T.border}`, width: '100%', maxWidth: '900px', height: '82vh', maxHeight: '100dvh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
                 {}
                 <div style={{ padding: '20px 20px 16px', borderBottom: `1px solid ${T.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
@@ -110,9 +113,11 @@ export default function BroadcastModal({ workspaceId, onClose, onSendBroadcast }
                 </div>
 
                 {}
-                <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+                <div style={{ flex: 1, display: 'flex', flexDirection: stacked ? 'column' : 'row', overflow: 'hidden' }}>
                     {}
-                    <div style={{ width: '320px', borderRight: `1px solid ${T.border}`, display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
+                    <div style={stacked
+                        ? { flex: '1 1 55%', minHeight: 0, borderBottom: `1px solid ${T.border}`, display: 'flex', flexDirection: 'column' }
+                        : { width: '320px', borderRight: `1px solid ${T.border}`, display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
                         {}
                         <div style={{ display: 'flex', borderBottom: `1px solid ${T.border}`, flexShrink: 0 }}>
                             {tabs.map(({ key, label, Icon, count }) => {
@@ -208,7 +213,7 @@ export default function BroadcastModal({ workspaceId, onClose, onSendBroadcast }
                     </div>
 
                     {}
-                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: T.base }}>
+                    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: T.base }}>
                         {}
                         <div style={{ borderBottom: `1px solid ${T.border}`, minHeight: '52px', display: 'flex', alignItems: 'center', padding: '8px 16px', flexShrink: 0, flexWrap: 'wrap', gap: '6px' }}>
                             <span style={{ fontSize: '10px', fontWeight: 700, color: T.muted, textTransform: 'uppercase', letterSpacing: '0.1em', fontFamily: T.font, flexShrink: 0 }}>TO:</span>
