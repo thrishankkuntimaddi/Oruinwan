@@ -554,6 +554,9 @@ exports.bulkRevokeInvites = async (req, res) => {
         if (!Array.isArray(inviteIds) || inviteIds.length === 0) {
             return res.status(400).json({ message: "inviteIds must be a non-empty array" });
         }
+        if (inviteIds.length > 500) {
+            return res.status(400).json({ message: "At most 500 invites at a time" });
+        }
 
         
         const workspace = await identity.workspaces.findById(workspaceId);
@@ -618,6 +621,9 @@ exports.bulkDeleteInvites = async (req, res) => {
         
         if (!Array.isArray(inviteIds) || inviteIds.length === 0) {
             return res.status(400).json({ message: "inviteIds must be a non-empty array" });
+        }
+        if (inviteIds.length > 500) {
+            return res.status(400).json({ message: "At most 500 invites at a time" });
         }
 
         

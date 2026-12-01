@@ -113,6 +113,9 @@ exports.createChannel = async (req, res) => {
     if (!Array.isArray(memberIds) || memberIds.some((id) => !mongoose.Types.ObjectId.isValid(String(id)))) {
       return res.status(400).json({ message: "memberIds must be a list of user ids" });
     }
+    if (memberIds.length > 500) {
+      return res.status(400).json({ message: "Add at most 500 people when creating a channel; add more afterwards" });
+    }
     if (!mongoose.Types.ObjectId.isValid(String(workspaceId))) {
       return res.status(400).json({ message: "Invalid workspace ID" });
     }

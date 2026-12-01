@@ -413,11 +413,17 @@ exports.deleteWorkspace = async (req, res) => {
   }
 };
 
+const MAX_INVITE_EMAILS = 50;
+
 exports.inviteToWorkspace = async (req, res) => {
   try {
     const workspaceId = req.params.workspaceId || req.params.id;
     const { emails, inviteType = "link", role = "member", daysValid = 7, reusable = false } = req.body;
     const inviterId = req.user?.sub;
+    // Each address gets an email: a bounded batch, so one request can't send thousands.
+    if (Array.isArray(emails) && emails.length > MAX_INVITE_EMAILS) {
+      return res.status(400).json({ message: `Invite at most ${MAX_INVITE_EMAILS} addresses at a time` });
+    }
 
     const workspace = await identity.workspaces.findById(workspaceId);
     if (!workspace) return res.status(404).json({ message: "Workspace not found" });
