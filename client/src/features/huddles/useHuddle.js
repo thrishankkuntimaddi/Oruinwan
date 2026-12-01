@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { v4 as uuidv4 } from 'uuid';
 import api from '../../services/api';
 import logger from '../../utils/logger';
 import { useToast } from '../../contexts/ToastContext';
@@ -368,7 +367,7 @@ export function useHuddle({ channelId, dmId, workspaceId, currentUser, socket, o
     // opts.huddleId: a fixed id (e.g. one huddle per scheduled meeting); starting an existing one joins it.
     // opts.switchCall / opts.transfer / opts.startMuted: see enter().
     const callOpts = (opts) => ({ video: !!opts?.video, scope: opts?.scope || null, switchCall: !!opts?.switchCall, transfer: !!opts?.transfer, startMuted: !!opts?.startMuted });
-    const startHuddle = useCallback((opts = {}) => enter(opts?.huddleId || uuidv4(), { start: true, ...callOpts(opts) }), [enter]);
+    const startHuddle = useCallback((opts = {}) => enter(opts?.huddleId || crypto.randomUUID(), { start: true, ...callOpts(opts) }), [enter]);
     // Joining a video huddle turns the camera on too (the announcement says which kind it is).
     const joinHuddle = useCallback((id, opts = {}) => enter(id, { start: false, ...callOpts(opts) }), [enter]);
 
