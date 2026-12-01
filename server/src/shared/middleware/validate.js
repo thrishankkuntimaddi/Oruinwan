@@ -52,7 +52,9 @@ function sanitizeInput(req, res, next) {
     }
 
     if (req.query) {
-        req.query = sanitize(req.query);
+        // Express 5 defines req.query as a getter that re-parses the URL, so assigning to it does
+        // nothing. Pin the sanitised copy on the request instead.
+        Object.defineProperty(req, 'query', { value: sanitize(req.query), writable: true, configurable: true, enumerable: true });
     }
 
     if (req.params) {
