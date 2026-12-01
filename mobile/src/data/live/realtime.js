@@ -118,7 +118,8 @@ export function connectRealtime(base) {
   // couldn't join my workspace because they reached their own limit.
   socket.on('plan:ai_usage', (p) => emit('plan:ai_usage', p));
   socket.on('plan:limit_reached', (p) => emit('plan:limit_reached', p));
-  for (const ev of ['user:online', 'user:offline', 'user:idle', 'user-status-changed']) socket.on(ev, () => emit('data:changed', ['members']));
+  // One person's status changed: patch them in the people list (data/presenceLive.js), no refetch.
+  socket.on('user-status-changed', (p) => emit('presence:changed', p));
 }
 
 function scheduleAuthRetry() {

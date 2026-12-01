@@ -10,6 +10,7 @@ import { closeBrowser, onAppState, openExternal } from '../native/index.js';
 import { cacheScope, clearCache, flushCache, startCache } from './persist.js';
 import { startOutbox, stopOutbox, clearOutbox } from './outbox.js';
 import { parseInvite } from '../lib/invite.js';
+import { applyPresence } from './presenceLive.js';
 
 let liveModule = null;
 
@@ -440,6 +441,9 @@ function reloadWorkspacesSoon() {
     if (useSession.getState().status === 'signed-in') useSession.getState().loadWorkspaces();
   }, 1500);
 }
+
+// A status change patches that person in the people list (no refetch of every member).
+on('presence:changed', (p) => applyPresence(useSession.getState().workspaceId, p));
 
 // Data changes from the adapter (socket events, local writes) refresh the matching queries.
 on('data:changed', (keys) => {

@@ -41,7 +41,7 @@ async function mirror(fn) {
   }
 }
 
-async function setOnline(io, userId, socketId, companyId) {
+async function setOnline(_io, userId, socketId, companyId) {
   const entry = presenceMap.get(userId) || { status: 'offline', socketIds: new Set() };
   entry.status = 'online';
   entry.lastSeen = new Date();
@@ -59,16 +59,9 @@ async function setOnline(io, userId, socketId, companyId) {
   // Counts-only daily-active record for company engagement charts (never throws).
   require('../analytics/activeDays').markActive(userId, companyId);
 
-  if (companyId) {
-    io.to(`company_${companyId}`).emit('user:online', {
-      userId,
-      status: 'online',
-      timestamp: entry.lastSeen,
-    });
-  }
 }
 
-async function setIdle(io, userId, companyId) {
+async function setIdle(_io, userId, companyId) {
   const entry = presenceMap.get(userId);
   if (!entry) return;
   entry.status = 'idle';
@@ -83,17 +76,10 @@ async function setIdle(io, userId, companyId) {
   identity.users.touchActivity(userId).catch(() => {});
   require('../analytics/activeDays').markActive(userId, companyId);
 
-  if (companyId) {
-    io.to(`company_${companyId}`).emit('user:idle', {
-      userId,
-      status: 'idle',
-      timestamp: entry.lastSeen,
-    });
-  }
 }
 
 /** Resolves true when this was the user's last socket anywhere (they are now offline). */
-async function setOffline(io, userId, socketId, companyId) {
+async function setOffline(_io, userId, socketId, companyId) {
   const entry = presenceMap.get(userId);
   if (!entry) return false;
 
@@ -117,13 +103,6 @@ async function setOffline(io, userId, socketId, companyId) {
 
   identity.users.setOnline(userId, false).catch(() => {});
 
-  if (companyId) {
-    io.to(`company_${companyId}`).emit('user:offline', {
-      userId,
-      status: 'offline',
-      lastSeen,
-    });
-  }
   return true;
 }
 

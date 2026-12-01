@@ -135,11 +135,10 @@ export default function ProfileCardPopover({ anchor, kind = 'person', query, men
     // Live presence while open.
     useEffect(() => {
         if (!socket) return undefined;
+        // user-status-changed carries every change, offline included.
         const onStatus = (p) => applyPresence(p);
-        const onOffline = (p) => applyPresence({ ...p, status: 'offline' });
         socket.on('user-status-changed', onStatus);
-        socket.on('user:offline', onOffline);
-        return () => { socket.off('user-status-changed', onStatus); socket.off('user:offline', onOffline); };
+        return () => { socket.off('user-status-changed', onStatus); };
     }, [socket]);
 
     // The local clock ticks while the card is open.

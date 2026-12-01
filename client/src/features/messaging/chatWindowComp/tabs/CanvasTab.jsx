@@ -220,11 +220,14 @@ export default function CanvasTab({ tab, onSave, connected, socket, channelId, c
         };
 
         
-        const handleOnline = ({ userId }) => {
-            setOnlineUserIds(prev => { const s = new Set(prev); s.add(userId); return s; });
-        };
-        const handleOffline = ({ userId }) => {
-            setOnlineUserIds(prev => { const s = new Set(prev); s.delete(userId); return s; });
+        // One presence event: online and away count as online here, offline removes them.
+        const handleStatus = ({ userId, status } = {}) => {
+            if (!userId) return;
+            setOnlineUserIds(prev => {
+                const s = new Set(prev);
+                if (String(status || '').toLowerCase() === 'offline') s.delete(userId); else s.add(userId);
+                return s;
+            });
         };
 
         
@@ -239,14 +242,12 @@ export default function CanvasTab({ tab, onSave, connected, socket, channelId, c
         };
 
         socket.on('canvas:viewers', handleViewers);
-        socket.on('user:online', handleOnline);
-        socket.on('user:offline', handleOffline);
+        socket.on('user-status-changed', handleStatus);
         socket.on('tab-updated', handleTabUpdate);
 
         return () => {
             socket.off('canvas:viewers', handleViewers);
-            socket.off('user:online', handleOnline);
-            socket.off('user:offline', handleOffline);
+            socket.off('user-status-changed', handleStatus);
             socket.off('tab-updated', handleTabUpdate);
         };
     }, [socket, tab._id, currentUserId]);
