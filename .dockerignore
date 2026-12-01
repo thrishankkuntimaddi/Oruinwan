@@ -15,7 +15,12 @@
 .claude
 desktop
 docs
-mobile
+# mobile/ itself is needed: the Dockerfile builds its phone web UI (served at /m/).
+# Only the native app projects and store material stay out.
+mobile/android
+mobile/ios
+mobile/play-store
+mobile/release-notes
 sdk
 e2e/*
 !e2e/package.json
