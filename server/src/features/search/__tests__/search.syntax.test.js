@@ -6,7 +6,7 @@ const SAM = '64b0000000000000000000c5';
 
 jest.mock('../../../../../ai/api/ai.gateway', () => ({ rerank: jest.fn(async () => ({ scores: {} })) }));
 jest.mock('../../../identity', () => ({
-  workspaces: { findById: jest.fn(async () => ({ _id: '64b000000000000000000001', members: [] })) },
+  workspaces: { findById: jest.fn(async () => ({ _id: '64b000000000000000000001', members: [] })), membership: jest.fn(async () => ({ member: { role: 'owner' }, isAdmin: true })) },
   users: {
     findManyByIds: jest.fn(async () => new Map()),
     findById: jest.fn(async () => null),
