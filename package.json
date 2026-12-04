@@ -30,6 +30,7 @@
     "concurrently": "^10.0.6"
   },
   "resolutions": {
-    "**/nodemon/minimatch": "^11.0.1"
+    "**/nodemon/minimatch": "^11.0.1",
+    "**/ws": "^8.23.1"
   }
 }
