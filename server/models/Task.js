@@ -217,12 +217,12 @@ const TaskSchema = new mongoose.Schema({
     toObject: { virtuals: true }
 });
 
-TaskSchema.pre('validate', function (next) {
+TaskSchema.pre('validate', function () {
     const { taskType, workspace, project, channel, visibility } = this;
 
     if (taskType === 'personal') {
         if (workspace) {
-            return next(new Error('Personal tasks must not have a workspace.'));
+            throw new Error('Personal tasks must not have a workspace.');
         }
         if (visibility !== 'private') {
             this.visibility = 'private';
@@ -230,18 +230,16 @@ TaskSchema.pre('validate', function (next) {
     }
 
     if (taskType === 'workspace' && !workspace) {
-        return next(new Error('Workspace tasks require a workspace.'));
+        throw new Error('Workspace tasks require a workspace.');
     }
 
     if (taskType === 'channel' && (!workspace || !channel)) {
-        return next(new Error('Channel tasks require both a workspace and a channel.'));
+        throw new Error('Channel tasks require both a workspace and a channel.');
     }
 
     if (taskType === 'project' && (!workspace || !project)) {
-        return next(new Error('Project tasks require both a workspace and a project.'));
+        throw new Error('Project tasks require both a workspace and a project.');
     }
-
-    next();
 });
 
 TaskSchema.index({ workspace: 1, status: 1, deleted: 1 });

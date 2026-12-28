@@ -47,20 +47,19 @@ const ComplianceLogSchema = new mongoose.Schema({
     versionKey: false  
 });
 
-ComplianceLogSchema.pre('save', function (next) {
+ComplianceLogSchema.pre('save', function () {
     
     if (!this.isNew) {
-        return next(new Error('ComplianceLog records are immutable and cannot be modified.'));
+        throw new Error('ComplianceLog records are immutable and cannot be modified.');
     }
     
     const ts = this.createdAt instanceof Date ? this.createdAt.getTime() : Date.now();
     const raw = `${this.companyId}|${this.actorId}|${this.action}|${String(this.resourceId || '')}|${ts}`;
     this.hash = crypto.createHash('sha256').update(raw).digest('hex');
-    next();
 });
 
-ComplianceLogSchema.pre(['findOneAndUpdate', 'updateOne', 'updateMany'], function (next) {
-    next(new Error('ComplianceLog records cannot be updated via query middleware.'));
+ComplianceLogSchema.pre(['findOneAndUpdate', 'updateOne', 'updateMany'], function () {
+    throw new Error('ComplianceLog records cannot be updated via query middleware.');
 });
 
 ComplianceLogSchema.index({ companyId: 1, createdAt: -1 });

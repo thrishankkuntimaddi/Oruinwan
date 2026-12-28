@@ -637,7 +637,8 @@ exports.voteOnPoll = async (req, res) => {
         // One atomic write: concurrent voters never overwrite each other, and a poll that
         // closed in the meantime takes nothing.
         const updated = await Message.findOneAndUpdate(
-            pollRules.openPollFilter(message._id), pollRules.votePipeline(userId, picks), { new: true },
+            pollRules.openPollFilter(message._id), pollRules.votePipeline(userId, picks),
+            { new: true, updatePipeline: true },
         );
         if (!updated) return res.status(400).json({ message: 'Poll is closed or not found' });
 

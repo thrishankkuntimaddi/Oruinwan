@@ -132,12 +132,11 @@ InvoiceSchema.index({ invoiceNumber: 1 }, { unique: true });
 InvoiceSchema.index({ status: 1 });
 InvoiceSchema.index({ dueDate: 1 });
 
-InvoiceSchema.pre('save', async function (next) {
+InvoiceSchema.pre('save', async function () {
     if (!this.invoiceNumber) {
         const count = await mongoose.model('Invoice').countDocuments();
         this.invoiceNumber = `INV-${String(count + 1).padStart(6, '0')}`;
     }
-    next();
 });
 
 module.exports = mongoose.model('Invoice', InvoiceSchema);

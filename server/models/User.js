@@ -347,18 +347,13 @@ const UserSchema = new mongoose.Schema(
   }
 );
 
-UserSchema.pre("save", function (next) {
-  try {
-    if (!this.profile) this.profile = {};
-    
-    if (!this.profile.name || this.profile.name !== this.username) {
-      this.profile.name = this.username;
-    }
-    this.updatedAt = new Date();
-    next();
-  } catch (err) {
-    next(err);
+UserSchema.pre("save", function () {
+  if (!this.profile) this.profile = {};
+
+  if (!this.profile.name || this.profile.name !== this.username) {
+    this.profile.name = this.username;
   }
+  this.updatedAt = new Date();
 });
 
 // Fields that must never leave the server through res.json(user) / JSON.stringify(user).
