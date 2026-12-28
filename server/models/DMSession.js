@@ -130,13 +130,12 @@ DMSessionSchema.index({ participants: 1 });
 
 DMSessionSchema.index({ pairKey: 1 }, { unique: true, partialFilterExpression: { pairKey: { $type: 'string' } } });
 
-DMSessionSchema.pre("save", function (next) {
+DMSessionSchema.pre("save", function () {
   const count = this.participants ? this.participants.length : 0;
   const ok = this.isSelf ? count === 1 : this.isGroup ? count >= 1 && count <= MAX_GROUP_DM_MEMBERS : count === 2;
   if (!this.workspace || !ok) {
-    return next(new Error("Invalid DM session"));
+    throw new Error("Invalid DM session");
   }
-  next();
 });
 
 /** The pair key of a 1:1 DM between two people in a workspace. */

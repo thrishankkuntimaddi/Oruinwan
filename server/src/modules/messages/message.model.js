@@ -289,9 +289,8 @@ MessageSchema.index(
   { unique: true, partialFilterExpression: { clientMessageId: { $type: 'string' } } }
 );
 
-MessageSchema.pre("save", function (next) {
+MessageSchema.pre("save", function () {
   this._wasNew = this.isNew;
-  next();
 });
 
 MessageSchema.post("save", async function (doc) {

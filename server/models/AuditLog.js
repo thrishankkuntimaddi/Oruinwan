@@ -46,12 +46,11 @@ const AuditLogSchema = new mongoose.Schema({
     createdAt: { type: Date, default: Date.now }
 }, { timestamps: false }); 
 
-AuditLogSchema.pre('save', function (next) {
+AuditLogSchema.pre('save', function () {
     if (!this.immutableHash) {
         const payload = `${this.userId}|${this.action}|${String(this.resourceId || '')}|${this.createdAt.getTime()}`;
         this.immutableHash = crypto.createHash('sha256').update(payload).digest('hex');
     }
-    next();
 });
 
 AuditLogSchema.index({ companyId: 1, createdAt: -1 });
