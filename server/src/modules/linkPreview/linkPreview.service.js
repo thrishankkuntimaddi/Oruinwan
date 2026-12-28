@@ -3,6 +3,7 @@
 const dns = require('dns').promises;
 const { URL } = require('url');
 const net = require('net');
+const { readPageMeta } = require('./pageMeta');
 
 const FETCH_TIMEOUT_MS = 5000;
 const MAX_REDIRECTS = 4;
@@ -128,29 +129,20 @@ async function fetchPageHtml(url, fetchImpl = (u, init) => require('../../shared
 }
 
 async function fetchLinkPreview(url, { fetchImpl } = {}) {
-    let ogs;
-    try {
-        ogs = require('open-graph-scraper');
-    } catch {
-        throw new Error('Link preview service unavailable (open-graph-scraper not installed)');
-    }
-
     const { html, finalUrl } = await fetchPageHtml(url, fetchImpl);
-    const { result, error } = await ogs({ html });
-    if (error) throw new Error('Could not fetch preview');
+    const meta = await readPageMeta(html);
 
     // Only web images: a data:/javascript: "image" would be rendered by every receiver.
-    const img = result.ogImage?.[0]?.url || result.twitterImage?.[0]?.url || '';
     let image = '';
-    try { image = img ? new URL(img, finalUrl).toString() : ''; } catch { image = ''; }
+    try { image = meta.image ? new URL(meta.image, finalUrl).toString() : ''; } catch { image = ''; }
     if (image && !/^https?:\/\//i.test(image)) image = '';
 
     return {
         url, // the link as written in the message (not a page-supplied og:url)
-        title: result.ogTitle || result.twitterTitle || '',
-        description: result.ogDescription || result.twitterDescription || '',
+        title: meta.title,
+        description: meta.description,
         image,
-        site: result.ogSiteName || result.twitterSite || new URL(finalUrl || url).hostname,
+        site: meta.site || new URL(finalUrl || url).hostname,
     };
 }
 
